@@ -141,7 +141,7 @@ router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', m
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: integer } }
  *     responses:
- *       204: { description: Contact removed }
+ *       200: { $ref: '#/components/responses/Deleted200' }
  *       404: { description: Contact not found }
  */
 router.get('/:id', authenticate, canManage, validate({ params: IdParamSchema }), ctrl.getById);

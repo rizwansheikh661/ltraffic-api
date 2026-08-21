@@ -36,12 +36,17 @@ const TEAMS = [
 
 const optionalText = () => z.string().optional().nullable();
 const optionalEmail = () => z.string().email().optional().or(z.literal('')).nullable();
-// Mobile/admin forms submit an empty string for an unselected team. Treat it
-// like the nullable value stored by the legacy PHP form instead of rejecting
-// the whole user request as an invalid enum.
+// The legacy PHP form offered a fixed team dropdown, but the database column
+// is free text and mobile/admin clients can submit custom team names. Keep the
+// known values as documentation/suggestions while accepting those custom
+// values too. An empty team still means "no team".
 const optionalTeam = () => z.preprocess(
-  (value) => (value === '' ? null : value),
-  z.enum(TEAMS).optional().nullable(),
+  (value) => {
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim();
+    return trimmed === '' ? null : trimmed;
+  },
+  z.string().max(255).optional().nullable(),
 );
 
 const CreateSchema = z.object({

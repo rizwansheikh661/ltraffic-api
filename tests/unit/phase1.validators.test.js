@@ -63,6 +63,18 @@ describe('Phase 1 validation rules', () => {
     expect(CreateUserSchema.parse(base).team).toBeNull();
   });
 
+  test('user create accepts a custom team name from mobile forms', () => {
+    const result = CreateUserSchema.safeParse({
+      level_id: 3,
+      username: 'custom-team-user',
+      name: 'Custom Team User',
+      password: 'SafePass123!',
+      team: 'bhhh',
+    });
+    expect(result.success).toBe(true);
+    expect(result.data.team).toBe('bhhh');
+  });
+
   test('timesheet options and account page content have bounded valid inputs', () => {
     expect(CreateOptionSchema.safeParse({ type: 'activity', name: 'Traffic Management' }).success).toBe(true);
     expect(UpdatePageSchema.safeParse({ title: 'Privacy Policy', content: '<p>Policy text</p>' }).success).toBe(true);

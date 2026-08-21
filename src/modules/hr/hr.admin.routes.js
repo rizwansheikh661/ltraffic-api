@@ -144,8 +144,8 @@ router.put('/:id',
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */
@@ -262,8 +262,8 @@ router.post('/:id/documents',
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */

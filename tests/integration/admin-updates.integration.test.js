@@ -216,7 +216,11 @@ describe('Admin edit/update flows', () => {
     const deleteResponse = await request(app)
       .delete(`/api/v1/admin/documents/policies/${policyId}`)
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(deleteResponse.status).toBe(204);
+    expect(deleteResponse.status).toBe(200);
+    expect(deleteResponse.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
     policyId = null;
 
     const legacyCreate = await request(app)

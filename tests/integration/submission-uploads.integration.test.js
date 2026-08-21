@@ -138,7 +138,20 @@ describe('Incident and vehicle-check uploads', () => {
     const deleted = await request(app)
       .delete(`/api/v1/admin/incidents/${adminIncidentId}/documents/${incidentDocumentId}`)
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(deleted.status).toBe(204);
+    expect(deleted.status).toBe(200);
+    expect(deleted.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
+
+    const removedIncident = await request(app)
+      .delete(`/api/v1/admin/incidents/${adminIncidentId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(removedIncident.status).toBe(200);
+    expect(removedIncident.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
     await db.pool.query('DELETE FROM healthsafety WHERE id = :id', { id: adminIncidentId });
   });
 
@@ -176,6 +189,19 @@ describe('Incident and vehicle-check uploads', () => {
     const deleted = await request(app)
       .delete(`/api/v1/admin/vehicle-checks/${vehicleId}/documents/${vehicleDocumentId}`)
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(deleted.status).toBe(204);
+    expect(deleted.status).toBe(200);
+    expect(deleted.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
+
+    const removedVehicle = await request(app)
+      .delete(`/api/v1/admin/vehicle-checks/${vehicleId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(removedVehicle.status).toBe(200);
+    expect(removedVehicle.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
   });
 });

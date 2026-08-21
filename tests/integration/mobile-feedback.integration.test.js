@@ -120,7 +120,11 @@ describe('Mobile feedback API fixes', () => {
     const upload = await request(app).post(`/api/v1/admin/documents/policies/${policyId}/file`).set('Authorization', `Bearer ${admin1Token}`).attach('file', Buffer.alloc(3 * 1024 * 1024, 1), 'policy.pdf');
     expect(upload.status).toBe(200);
     const remove = await request(app).delete(`/api/v1/admin/documents/policies/${policyId}`).set('Authorization', `Bearer ${admin1Token}`);
-    expect(remove.status).toBe(204);
+    expect(remove.status).toBe(200);
+    expect(remove.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
     policyId = null;
   });
 
@@ -152,5 +156,14 @@ describe('Mobile feedback API fixes', () => {
     expect(second.status).toBe(200);
     expect(second.body.data).toMatchObject({ id: first.body.data.id, submission_action: 'updated' });
     expect(rows).toEqual([expect.objectContaining({ id: first.body.data.id, hours1: '9', comments: 'Hours corrected', status: 'Submitted' })]);
+
+    const removed = await request(app)
+      .delete(`/api/v1/admin/timesheets/${first.body.data.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(removed.status).toBe(200);
+    expect(removed.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
   });
 });

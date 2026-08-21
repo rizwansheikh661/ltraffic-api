@@ -132,9 +132,9 @@ router.get('/:id',
  *                 type: string
  *               team:
  *                 type: string
- *                 enum: [Director, Traffic Signals Installation, Traffic Signals Civils, Traffic Signal Maintenance, Utilities Civils, Office Staff, Customer]
  *                 nullable: true
- *                 description: 'Optional company team. Send null or an empty string when no team is selected; this is separate from level_id.'
+ *                 maxLength: 255
+ *                 description: 'Optional company team. Known values are Director, Traffic Signals Installation, Traffic Signals Civils, Traffic Signal Maintenance, Utilities Civils, Office Staff, and Customer; custom team text is also accepted. Send null or an empty string when no team is selected. This is separate from level_id.'
  *               name1:
  *                 type: string
  *                 description: Full name without spaces (used for photo/signature file convention)
@@ -235,8 +235,8 @@ router.put('/:id',
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */

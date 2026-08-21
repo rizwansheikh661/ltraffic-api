@@ -948,7 +948,7 @@ const definition = {
         '',
         '## Teams',
         '',
-        '`Director`, `Traffic Signals Installation`, `Traffic Signals Civils`, `Traffic Signal Maintenance`, `Utilities Civils`, `Office Staff`, `Customer`',
+        'Suggested team values: `Director`, `Traffic Signals Installation`, `Traffic Signals Civils`, `Traffic Signal Maintenance`, `Utilities Civils`, `Office Staff`, `Customer`. Custom team text is also accepted (maximum 255 characters).',
         '',
         '## RBAC',
         '',
@@ -1495,6 +1495,18 @@ const definition = {
       },
     },
     responses: {
+      Deleted200: {
+        description: 'Resource deleted successfully.',
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ApiSuccess' },
+            example: {
+              success: true,
+              data: { message: 'Deleted successfully' },
+            },
+          },
+        },
+      },
       Unauthorized401: {
         description: 'Missing or invalid bearer token.',
         content: {

@@ -140,8 +140,8 @@ router.put('/:id',
  *         required: true
  *         schema: { type: string, enum: [civils, wildanet] }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */

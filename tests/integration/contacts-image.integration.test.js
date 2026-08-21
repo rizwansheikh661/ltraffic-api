@@ -114,13 +114,21 @@ describe('Contact directory image uploads', () => {
     const remove = await request(app)
       .delete(`/api/v1/admin/contacts/${contactId}`)
       .set('Authorization', `Bearer ${token}`);
-    expect(remove.status).toBe(204);
+    expect(remove.status).toBe(200);
+    expect(remove.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
     contactId = null;
 
     const removeNewer = await request(app)
       .delete(`/api/v1/admin/contacts/${newerContactId}`)
       .set('Authorization', `Bearer ${token}`);
-    expect(removeNewer.status).toBe(204);
+    expect(removeNewer.status).toBe(200);
+    expect(removeNewer.body).toEqual({
+      success: true,
+      data: { message: 'Deleted successfully' },
+    });
     newerContactId = null;
   });
 });

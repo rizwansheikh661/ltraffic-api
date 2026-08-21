@@ -26,8 +26,8 @@ const canDelete = authorize(LEVELS.ADMIN);
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */
@@ -52,8 +52,8 @@ router.delete('/wah/:id',
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */
@@ -78,8 +78,8 @@ router.delete('/ug/:id',
  *         required: true
  *         schema: { type: integer }
  *     responses:
- *       204:
- *         description: Deleted
+ *       200:
+ *         $ref: '#/components/responses/Deleted200'
  *       404:
  *         description: Not found
  */
