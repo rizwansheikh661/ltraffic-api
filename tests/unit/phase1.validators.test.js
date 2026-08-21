@@ -51,6 +51,18 @@ describe('Phase 1 validation rules', () => {
     }).success).toBe(true);
   });
 
+  test('user create/update accepts an empty optional team from mobile forms', () => {
+    const base = {
+      level_id: 3,
+      username: 'teamless-user',
+      name: 'Teamless User',
+      password: 'SafePass123!',
+      team: '',
+    };
+    expect(CreateUserSchema.safeParse(base).success).toBe(true);
+    expect(CreateUserSchema.parse(base).team).toBeNull();
+  });
+
   test('timesheet options and account page content have bounded valid inputs', () => {
     expect(CreateOptionSchema.safeParse({ type: 'activity', name: 'Traffic Management' }).success).toBe(true);
     expect(UpdatePageSchema.safeParse({ title: 'Privacy Policy', content: '<p>Policy text</p>' }).success).toBe(true);

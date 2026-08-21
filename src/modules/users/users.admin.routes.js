@@ -100,7 +100,7 @@ router.get('/:id',
  *           schema:
  *             type: object
  *             required: [username, name, password]
- *             description: 'Provide either user_level (PHP-serialized) or level_id (1-9). Nullable profile values are accepted when round-tripping a GET response.'
+ *             description: 'Provide either user_level (PHP-serialized) or level_id (1-9). `team` is the optional company team; use GET /admin/users/levels for the role-level list. Empty team is accepted as no team.'
  *             properties:
  *               user_level:
  *                 type: string
@@ -133,6 +133,8 @@ router.get('/:id',
  *               team:
  *                 type: string
  *                 enum: [Director, Traffic Signals Installation, Traffic Signals Civils, Traffic Signal Maintenance, Utilities Civils, Office Staff, Customer]
+ *                 nullable: true
+ *                 description: 'Optional company team. Send null or an empty string when no team is selected; this is separate from level_id.'
  *               name1:
  *                 type: string
  *                 description: Full name without spaces (used for photo/signature file convention)
@@ -199,6 +201,8 @@ router.post('/',
  *                 type: string
  *               team:
  *                 type: string
+ *                 nullable: true
+ *                 description: 'Optional company team; null/empty clears it. Role level is controlled by level_id.'
  *               name1:
  *                 type: string
  *               onboarding:

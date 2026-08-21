@@ -36,6 +36,13 @@ const TEAMS = [
 
 const optionalText = () => z.string().optional().nullable();
 const optionalEmail = () => z.string().email().optional().or(z.literal('')).nullable();
+// Mobile/admin forms submit an empty string for an unselected team. Treat it
+// like the nullable value stored by the legacy PHP form instead of rejecting
+// the whole user request as an invalid enum.
+const optionalTeam = () => z.preprocess(
+  (value) => (value === '' ? null : value),
+  z.enum(TEAMS).optional().nullable(),
+);
 
 const CreateSchema = z.object({
   user_level: z.enum(USER_LEVELS).optional(),
@@ -48,7 +55,7 @@ const CreateSchema = z.object({
   teamup: optionalText(),
   vehiclereg: optionalText(),
   ltrafficid: optionalText(),
-  team: z.enum(TEAMS).optional().nullable(),
+  team: optionalTeam(),
   name1: optionalText(),
   onboarding: optionalText(),
 }).superRefine((data, ctx) => {
@@ -68,7 +75,7 @@ const UpdateSchema = z.object({
   teamup: optionalText(),
   vehiclereg: optionalText(),
   ltrafficid: optionalText(),
-  team: z.enum(TEAMS).optional().nullable(),
+  team: optionalTeam(),
   name1: optionalText(),
   onboarding: optionalText(),
 });
