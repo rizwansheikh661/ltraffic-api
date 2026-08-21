@@ -715,8 +715,22 @@ router.put('/:id',
  *           minimum: 1
  *         description: 'Bulletin primary key.'
  *     responses:
- *       204:
- *         description: Bulletin deleted. No response body.
+ *       200:
+ *         description: Bulletin deleted successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     message: { type: string, example: 'Bulletin deleted successfully' }
+ *             example:
+ *               success: true
+ *               data:
+ *                 message: 'Bulletin deleted successfully'
  *       401:
  *         $ref: '#/components/responses/Unauthorized401'
  *       403:

@@ -1,7 +1,7 @@
 'use strict';
 
 const asyncHandler = require('../../common/asyncHandler');
-const { ok, created, noContent } = require('../../common/response');
+const { ok, created } = require('../../common/response');
 const pagination = require('../../common/pagination');
 const service = require('./bulletins.service');
 
@@ -42,7 +42,7 @@ const adminUpdate = asyncHandler(async (req, res) => {
 
 const adminDelete = asyncHandler(async (req, res) => {
   await service.remove(req.params.id);
-  return noContent(res);
+  return ok(res, { message: 'Bulletin deleted successfully' });
 });
 
 // ── Employee ───────────────────────────────────────────────────

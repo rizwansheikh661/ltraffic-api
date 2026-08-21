@@ -187,7 +187,11 @@ describe('Admin edit/update flows', () => {
     const remove = await request(app)
       .delete(`/api/v1/admin/bulletins/${bulletinId}`)
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(remove.status).toBe(204);
+    expect(remove.status).toBe(200);
+    expect(remove.body).toEqual({
+      success: true,
+      data: { message: 'Bulletin deleted successfully' },
+    });
     const deleted = await request(app)
       .get(`/api/v1/admin/bulletins/${bulletinId}`)
       .set('Authorization', `Bearer ${adminToken}`);
