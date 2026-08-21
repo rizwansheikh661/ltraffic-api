@@ -46,7 +46,10 @@ const adminGetById = asyncHandler(async (req, res) => {
 });
 
 const adminCreate = asyncHandler(async (req, res) => {
-  const data = await service.adminCreate(req.body);
+  const imagePath = (req.files && req.files.length > 0)
+    ? buildImagePath(UPLOAD_SUBPATH, req.files)
+    : null;
+  const data = await service.adminCreate({ ...req.body, image: imagePath });
   return created(res, data);
 });
 

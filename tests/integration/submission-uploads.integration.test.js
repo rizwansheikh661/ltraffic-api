@@ -107,20 +107,47 @@ describe('Incident and vehicle-check uploads', () => {
     expect((await request(app).get(new URL(response.body.data.image_urls[0]).pathname)).status).toBe(200);
   });
 
-  test('admin incident document upload accepts legacy image field alias and can be deleted', async () => {
+  test('admin incident create accepts the PHP-compatible multipart form and image upload', async () => {
     const response = await request(app)
       .post('/api/v1/admin/incidents')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        operativesname: 'Admin upload incident',
-        arrival_datetime: '2026-08-21 12:00:00',
-        type: 'Incident',
-        location: 'Test site',
-        reportedby: 'Admin QA',
-        report: 'Admin incident document test',
+      .field('operativesname', 'Admin upload incident')
+      .field('arrival_datetime', '2026-08-21 12:00:00')
+      .field('type', 'Customer Complaint')
+      .field('location', 'Test site')
+      .field('reportedby', 'Admin QA')
+      .field('report', 'Admin incident document test')
+      .field('involved', 'Test team')
+      .field('anyoneinjured', 'Yes')
+      .field('whowasinjured', 'No one')
+      .field('injuryreport', 'No injury')
+      .field('reportit', 'Yes')
+      .field('advise', 'Yes')
+      .field('laterdate', 'Yes')
+      .field('companydetails', 'Test company')
+      .field('witness', 'Yes')
+      .field('witnessname', 'Test witness')
+      .field('witnessaddress', 'Test address')
+      .field('witnesscontact', '')
+      .field('otherwitness', 'Other witness')
+      .field('notes', '')
+      .field('status', 'Open')
+      .field('confirmed', '1')
+      .attach('image', Buffer.from('fake-image'), {
+        filename: 'admin-incident.jpg',
+        contentType: 'image/jpeg',
       });
     expect(response.status).toBe(201);
     const adminIncidentId = response.body.data.id;
+    expect(response.body.data).toEqual(expect.objectContaining({
+      type: 'Customer Complaint',
+      location: 'Test site',
+      involved: 'Test team',
+      injury: expect.objectContaining({ anyoneinjured: 'Yes' }),
+      witnesses: expect.objectContaining({ witness: 'Yes' }),
+    }));
+    expect(response.body.data.image).toMatch(/admin\/hsupload\/.*_admin-incident\.jpg$/);
+    storedFiles.push(path.resolve(process.cwd(), env.UPLOADS_ROOT, response.body.data.image));
 
     const upload = await request(app)
       .post(`/api/v1/admin/incidents/${adminIncidentId}/documents`)

@@ -43,9 +43,15 @@ async function adminCreate(data, conn = pool) {
   const [result] = await conn.query(
     `INSERT INTO ${LEGACY.HEALTHSAFETY}
        (operativesname, arrival_datetime, type, location, reportedby, report,
+        involved, anyoneinjured, whowasinjured, injuryreport,
+        reportit, advise, laterdate, companydetails,
+        witness, witnessname, witnessaddress, witnesscontact, otherwitness,
         notes, status, image)
      VALUES
        (:operativesname, :arrival_datetime, :type, :location, :reportedby, :report,
+        :involved, :anyoneinjured, :whowasinjured, :injuryreport,
+        :reportit, :advise, :laterdate, :companydetails,
+        :witness, :witnessname, :witnessaddress, :witnesscontact, :otherwitness,
         :notes, :status, :image)`,
     data,
   );

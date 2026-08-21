@@ -53,7 +53,21 @@ const AdminCreateSchema = z.object({
   location: z.string().min(1, 'Location is required'),
   reportedby: z.string().min(1, 'Reported by is required'),
   report: z.string().min(1, 'Report is required'),
+  involved: z.string().nullable().default(null),
+  anyoneinjured: yesNo.default('No'),
+  whowasinjured: z.string().nullable().default(null),
+  injuryreport: z.string().nullable().default(null),
+  reportit: yesNo.nullable().default(null),
+  advise: yesNo.nullable().default(null),
+  laterdate: yesNo.nullable().default(null),
+  companydetails: z.string().nullable().default(null),
+  witness: yesNo.default('No'),
+  witnessname: z.string().nullable().default(null),
+  witnessaddress: z.string().nullable().default(null),
+  witnesscontact: z.string().nullable().default(null),
+  otherwitness: z.string().nullable().default(null),
   notes: z.string().default(''),
+  status: z.enum(['Open', 'Closed']).default('Open'),
 });
 
 const InjuryPatchSchema = z.object({

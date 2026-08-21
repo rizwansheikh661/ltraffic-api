@@ -24,9 +24,10 @@ const upload = uploadFor('admin/hsupload', {
   allowedMime: [
     'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp',
     'application/pdf', 'application/msword', 'application/vnd.ms-powerpoint',
+    'application/zip', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ],
-  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp', 'pdf', 'doc', 'ppt', 'docx'],
+  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp', 'pdf', 'doc', 'ppt', 'zip', 'xlsx', 'docx'],
 });
 
 /**
@@ -165,7 +166,7 @@ router.get('/:id',
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required: [operativesname, arrival_datetime, type, location, reportedby, report]
@@ -176,7 +177,25 @@ router.get('/:id',
  *               location: { type: string }
  *               reportedby: { type: string }
  *               report: { type: string }
+ *               involved: { type: string }
+ *               anyoneinjured: { type: string, enum: [Yes, No], default: No }
+ *               whowasinjured: { type: string }
+ *               injuryreport: { type: string }
+ *               reportit: { type: string, enum: [Yes, No] }
+ *               advise: { type: string, enum: [Yes, No] }
+ *               laterdate: { type: string, enum: [Yes, No] }
+ *               companydetails: { type: string }
+ *               witness: { type: string, enum: [Yes, No], default: No }
+ *               witnessname: { type: string }
+ *               witnessaddress: { type: string }
+ *               witnesscontact: { type: string }
+ *               otherwitness: { type: string }
  *               notes: { type: string }
+ *               status: { type: string, enum: [Open, Closed], default: Open }
+ *               image:
+ *                 type: array
+ *                 items: { type: string, format: binary }
+ *                 description: Up to 10 supporting images or documents
  *     responses:
  *       201:
  *         description: Incident created
@@ -184,6 +203,7 @@ router.get('/:id',
 router.post('/',
   authenticate,
   canEdit,
+  upload.array('image', 10),
   validate({ body: AdminCreateSchema }),
   ctrl.adminCreate,
 );

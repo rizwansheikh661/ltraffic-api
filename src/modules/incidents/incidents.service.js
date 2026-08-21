@@ -64,6 +64,9 @@ async function getById(id) {
 }
 
 async function adminCreate(body) {
+  if (body.status === INCIDENT_STATUS.CLOSED && !(body.notes || '').trim()) {
+    throw ApiError.validation('Investigation notes are required before closing an incident');
+  }
   const data = {
     operativesname: body.operativesname,
     arrival_datetime: body.arrival_datetime,
@@ -71,9 +74,22 @@ async function adminCreate(body) {
     location: body.location,
     reportedby: body.reportedby,
     report: body.report,
+    involved: body.involved,
+    anyoneinjured: body.anyoneinjured,
+    whowasinjured: body.whowasinjured,
+    injuryreport: body.injuryreport,
+    reportit: body.reportit,
+    advise: body.advise,
+    laterdate: body.laterdate,
+    companydetails: body.companydetails,
+    witness: body.witness,
+    witnessname: body.witnessname,
+    witnessaddress: body.witnessaddress,
+    witnesscontact: body.witnesscontact,
+    otherwitness: body.otherwitness,
     notes: body.notes || '',
-    status: INCIDENT_STATUS.OPEN,
-    image: null,
+    status: body.status || INCIDENT_STATUS.OPEN,
+    image: body.image || null,
   };
   const id = await repo.adminCreate(data);
   const row = await repo.findById(id);
