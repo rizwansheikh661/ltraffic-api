@@ -618,6 +618,20 @@ router.post('/',
  *                 type: string
  *                 format: binary
  *                 description: 'Replacement download file. Overwrites the previous filename in DB.'
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title: { type: string, maxLength: 500 }
+ *               ref: { type: string, maxLength: 255 }
+ *               description: { type: string }
+ *               new: { type: string, enum: ['0', '1'] }
+ *               active: { type: boolean }
+ *               status: { type: string, enum: [Active, Inactive] }
+ *           example:
+ *             title: 'Updated bulletin'
+ *             description: 'Updated bulletin description'
+ *             active: false
  *     responses:
  *       200:
  *         description: Bulletin updated. Returns the full updated bulletin.

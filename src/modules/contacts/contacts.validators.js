@@ -16,6 +16,8 @@ const IdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
 
+const photoValue = z.string().trim().max(2048);
+
 const ContactFields = {
   employeeid: z.string().trim().min(1).max(100),
   firstname: z.string().trim().min(1).max(100),
@@ -25,14 +27,25 @@ const ContactFields = {
   jobtitle: z.string().trim().max(255).optional(),
   linemanager: z.string().trim().max(255).optional(),
   location: z.string().trim().max(255).optional(),
-  photo_url: z.string().trim().url().max(2048).optional(),
+  // `photo_url` is the normalized API field. `photoimage` is retained as a
+  // PHP/mobile alias and may contain either a public URL or a legacy relative
+  // path such as employeephoto/123_photo.jpg.
+  photo_url: photoValue.optional(),
+  photoimage: photoValue.optional(),
 };
 
-const CreateSchema = z.object(ContactFields);
+function normalizePhotoField(fields) {
+  const { photoimage, photo_url: photoUrl, ...rest } = fields;
+  if (photoUrl !== undefined) return { ...rest, photo_url: photoUrl };
+  if (photoimage !== undefined) return { ...rest, photo_url: photoimage };
+  return rest;
+}
+
+const CreateSchema = z.object(ContactFields).transform(normalizePhotoField);
 
 const UpdateSchema = z.object(
   Object.fromEntries(Object.entries(ContactFields).map(([key, schema]) => [key, schema.optional()])),
-).refine((fields) => Object.keys(fields).length > 0, {
+).transform(normalizePhotoField).refine((fields) => Object.keys(fields).length > 0, {
   message: 'Provide at least one contact field',
 });
 

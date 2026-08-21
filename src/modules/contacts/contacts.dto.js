@@ -22,6 +22,8 @@ function formatContact(row) {
     jobtitle: row.jobtitle || null,
     linemanager: row.linemanager || null,
     location: row.location || null,
+    // Keep the PHP/mobile field name alongside the normalized URL key.
+    photoimage: photoUrl,
     photo_url: photoUrl,
   };
 }

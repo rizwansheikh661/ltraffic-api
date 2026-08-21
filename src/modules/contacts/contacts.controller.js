@@ -22,7 +22,10 @@ const getById = asyncHandler(async (req, res) => {
 
 const create = asyncHandler(async (req, res) => {
   const fields = { ...req.body };
-  const image = req.files?.image?.[0] || req.files?.photo?.[0] || req.files?.file?.[0];
+  const image = req.files?.image?.[0]
+    || req.files?.photo?.[0]
+    || req.files?.photoimage?.[0]
+    || req.files?.file?.[0];
   if (image) {
     fields.photo_url = relativePath(CONTACT_IMAGE_UPLOAD, image.filename).replace(/^admin\//, '');
   }
@@ -32,7 +35,10 @@ const create = asyncHandler(async (req, res) => {
 
 const update = asyncHandler(async (req, res) => {
   const fields = { ...req.body };
-  const image = req.files?.image?.[0] || req.files?.photo?.[0] || req.files?.file?.[0];
+  const image = req.files?.image?.[0]
+    || req.files?.photo?.[0]
+    || req.files?.photoimage?.[0]
+    || req.files?.file?.[0];
   if (image) {
     fields.photo_url = relativePath(CONTACT_IMAGE_UPLOAD, image.filename).replace(/^admin\//, '');
   }

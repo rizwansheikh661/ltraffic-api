@@ -26,7 +26,8 @@ async function findAll({ firstname, surname, search, limit, offset } = {}, conn 
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const [rows] = await conn.query(
-    `SELECT ${SELECT_COLS} FROM ${LEGACY.HR} h ${where} ORDER BY h.employeeid ASC LIMIT :limit OFFSET :offset`,
+    `SELECT ${SELECT_COLS} FROM ${LEGACY.HR} h ${where}
+     ORDER BY h.id DESC, h.employeeid ASC LIMIT :limit OFFSET :offset`,
     { ...params, limit, offset },
   );
   const [countRows] = await conn.query(

@@ -21,6 +21,7 @@ const employeeId = `CI${suffix}`;
 const storedFiles = new Set();
 let adminId;
 let contactId;
+let newerContactId;
 
 async function login() {
   const response = await request(app)
@@ -49,7 +50,10 @@ describe('Contact directory image uploads', () => {
   });
 
   afterAll(async () => {
-    if (contactId) await db.pool.query('DELETE FROM hr WHERE id = :id', { id: contactId });
+    await db.pool.query('DELETE FROM hr WHERE id IN (:contactId, :newerContactId)', {
+      contactId: contactId || 0,
+      newerContactId: newerContactId || 0,
+    });
     await db.pool.query('DELETE FROM lt_refresh_tokens WHERE user_id = :id', { id: adminId });
     await db.pool.query('DELETE FROM login_users WHERE user_id = :id', { id: adminId });
     await Promise.all([...storedFiles].map((file) => fs.rm(uploadPath(file), { force: true })));
@@ -68,6 +72,7 @@ describe('Contact directory image uploads', () => {
     expect(create.status).toBe(201);
     contactId = create.body.data.id;
     const firstPhotoUrl = create.body.data.photo_url;
+    expect(create.body.data.photoimage).toBe(firstPhotoUrl);
     const firstFile = decodeURIComponent(new URL(firstPhotoUrl).pathname).split('/').pop();
     storedFiles.add(firstFile);
     expect(firstPhotoUrl).toContain('/admin/employeephoto/');
@@ -78,19 +83,44 @@ describe('Contact directory image uploads', () => {
       .put(`/api/v1/admin/contacts/${contactId}`)
       .set('Authorization', `Bearer ${token}`)
       .field('firstname', 'Updated')
-      .attach('photo', Buffer.from('updated-jpeg'), { filename: 'updated.jpg', contentType: 'image/jpeg' });
+      .attach('photoimage', Buffer.from('updated-jpeg'), { filename: 'updated.jpg', contentType: 'image/jpeg' });
     expect(update.status).toBe(200);
     const secondPhotoUrl = update.body.data.photo_url;
     const secondFile = decodeURIComponent(new URL(secondPhotoUrl).pathname).split('/').pop();
     storedFiles.add(secondFile);
-    expect(update.body.data).toEqual(expect.objectContaining({ firstname: 'Updated', photo_url: expect.stringContaining('/admin/employeephoto/') }));
+    expect(update.body.data).toEqual(expect.objectContaining({
+      firstname: 'Updated',
+      photo_url: expect.stringContaining('/admin/employeephoto/'),
+      photoimage: expect.stringContaining('/admin/employeephoto/'),
+    }));
     await expect(fs.access(uploadPath(secondFile))).resolves.toBeUndefined();
     expect((await request(app).get(new URL(secondPhotoUrl).pathname)).status).toBe(200);
+
+    const newer = await request(app)
+      .post('/api/v1/admin/contacts')
+      .set('Authorization', `Bearer ${token}`)
+      .field('employeeid', `${employeeId}-NEW`)
+      .field('firstname', 'Newest')
+      .field('surname', 'Contact');
+    expect(newer.status).toBe(201);
+    newerContactId = newer.body.data.id;
+
+    const list = await request(app)
+      .get('/api/v1/admin/contacts?page=1&limit=2')
+      .set('Authorization', `Bearer ${token}`);
+    expect(list.status).toBe(200);
+    expect(list.body.data[0].id).toBe(newerContactId);
 
     const remove = await request(app)
       .delete(`/api/v1/admin/contacts/${contactId}`)
       .set('Authorization', `Bearer ${token}`);
     expect(remove.status).toBe(204);
     contactId = null;
+
+    const removeNewer = await request(app)
+      .delete(`/api/v1/admin/contacts/${newerContactId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(removeNewer.status).toBe(204);
+    newerContactId = null;
   });
 });

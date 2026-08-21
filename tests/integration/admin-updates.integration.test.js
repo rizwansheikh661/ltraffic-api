@@ -183,6 +183,15 @@ describe('Admin edit/update flows', () => {
       .send({ title: 'Updated bulletin', description: 'After edit', active: false });
     expect(update.status).toBe(200);
     expect(update.body.data).toEqual(expect.objectContaining({ title: 'Updated bulletin', description: 'After edit', active: false, status: 'Inactive' }));
+
+    const remove = await request(app)
+      .delete(`/api/v1/admin/bulletins/${bulletinId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(remove.status).toBe(204);
+    const deleted = await request(app)
+      .get(`/api/v1/admin/bulletins/${bulletinId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleted.status).toBe(404);
   });
 
   test('admin can create and update a document with renamed API fields', async () => {

@@ -28,7 +28,7 @@ const imageUpload = uploadFor('admin/employeephoto', {
  *   get:
  *     tags: [Admin - Contacts]
  *     summary: List directory contacts
- *     description: Lists the same `hr`-backed directory shown to employees. Supports legacy first-name and surname prefix filters.
+ *     description: Lists the same `hr`-backed directory shown to employees. Supports legacy first-name and surname prefix filters. Newest contacts are returned first (latest `hr.id` first).
  *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - { in: query, name: page, schema: { type: integer, default: 1 } }
@@ -58,13 +58,28 @@ const imageUpload = uploadFor('admin/employeephoto', {
  *               jobtitle: { type: string, example: 'Traffic Operative' }
  *               linemanager: { type: string, example: 'Anthony Louch' }
  *               location: { type: string, example: 'Head Office' }
- *               image: { type: string, format: binary, description: 'Optional employee photo (JPEG, PNG, GIF, BMP, or WebP). Aliases: photo, file.' }
+ *               image: { type: string, format: binary, description: 'Optional employee photo (JPEG, PNG, GIF, BMP, or WebP). Aliases: photo, photoimage, file.' }
+ *               photoimage: { type: string, format: binary, description: 'PHP/mobile-compatible alias for image.' }
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [employeeid, firstname, surname]
+ *             properties:
+ *               employeeid: { type: string }
+ *               firstname: { type: string }
+ *               surname: { type: string }
+ *               phone: { type: string }
+ *               email: { type: string, format: email }
+ *               jobtitle: { type: string }
+ *               linemanager: { type: string }
+ *               location: { type: string }
+ *               photo_url: { type: string, description: 'Existing public or legacy relative photo URL.' }
  *     responses:
  *       201: { description: Contact created }
  *       409: { description: Employee ID already exists }
  */
 router.get('/', authenticate, canManage, validate({ query: ListQuerySchema }), ctrl.list);
-router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', maxCount: 1 }, { name: 'photo', maxCount: 1 }, { name: 'file', maxCount: 1 }]), validate({ body: CreateSchema }), ctrl.create);
+router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', maxCount: 1 }, { name: 'photo', maxCount: 1 }, { name: 'photoimage', maxCount: 1 }, { name: 'file', maxCount: 1 }]), validate({ body: CreateSchema }), ctrl.create);
 
 /**
  * @openapi
@@ -81,7 +96,7 @@ router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', m
  *   put:
  *     tags: [Admin - Contacts]
  *     summary: Edit directory contact
- *     description: 'Updates only directory fields: employee ID, name, company phone/email, job title, line manager and location.'
+ *     description: 'Updates only directory fields: employee ID, name, company phone/email, job title, line manager, location and photo. JSON is supported for text-only updates; use multipart/form-data for a file.'
  *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - { in: path, name: id, required: true, schema: { type: integer } }
@@ -100,7 +115,21 @@ router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', m
  *               jobtitle: { type: string }
  *               linemanager: { type: string }
  *               location: { type: string }
- *               image: { type: string, format: binary, description: 'Replacement employee photo (JPEG, PNG, GIF, BMP, or WebP). Aliases: photo, file.' }
+ *               image: { type: string, format: binary, description: 'Replacement employee photo (JPEG, PNG, GIF, BMP, or WebP). Aliases: photo, photoimage, file.' }
+ *               photoimage: { type: string, format: binary, description: 'PHP/mobile-compatible alias for image.' }
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               employeeid: { type: string }
+ *               firstname: { type: string }
+ *               surname: { type: string }
+ *               phone: { type: string }
+ *               email: { type: string, format: email }
+ *               jobtitle: { type: string }
+ *               linemanager: { type: string }
+ *               location: { type: string }
+ *               photo_url: { type: string, description: 'Existing public or legacy relative photo URL.' }
  *     responses:
  *       200: { description: Contact updated }
  *       404: { description: Contact not found }
@@ -116,7 +145,7 @@ router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', m
  *       404: { description: Contact not found }
  */
 router.get('/:id', authenticate, canManage, validate({ params: IdParamSchema }), ctrl.getById);
-router.put('/:id', authenticate, canManage, imageUpload.fields([{ name: 'image', maxCount: 1 }, { name: 'photo', maxCount: 1 }, { name: 'file', maxCount: 1 }]), validate({ params: IdParamSchema, body: UpdateSchema }), ctrl.update);
+router.put('/:id', authenticate, canManage, imageUpload.fields([{ name: 'image', maxCount: 1 }, { name: 'photo', maxCount: 1 }, { name: 'photoimage', maxCount: 1 }, { name: 'file', maxCount: 1 }]), validate({ params: IdParamSchema, body: UpdateSchema }), ctrl.update);
 router.delete('/:id', authenticate, canDelete, validate({ params: IdParamSchema }), ctrl.remove);
 
 module.exports = router;
