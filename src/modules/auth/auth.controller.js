@@ -18,6 +18,8 @@ const login = asyncHandler(async (req, res) => {
     identifier: req.body.identifier,
     password: req.body.password,
     deviceId: req.body.deviceId,
+    fcmToken: req.body.fcmToken,
+    platform: req.body.platform,
     ip: clientIp(req),
     userAgent: req.headers['user-agent'] || null,
   });

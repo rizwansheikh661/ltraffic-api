@@ -63,10 +63,10 @@ router.put('/:slug', authenticate, canEdit,
  *         application/json:
  *           schema:
  *             type: object
- *             required: [title, content]
+ *             required: [content]
  *             properties:
- *               title: { type: string }
- *               content: { type: string }
+ *               title: { type: string, description: 'Optional replacement title; omitted keeps the current page title.' }
+ *               content: { type: string, description: 'HTML/text content. Send an empty string to clear the page.' }
  *     responses:
  *       200: { description: Updated content page }
  */

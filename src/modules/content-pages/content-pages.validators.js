@@ -9,8 +9,8 @@ const SlugParamSchema = z.object({
 });
 
 const UpdatePageSchema = z.object({
-  title: z.string().trim().min(1).max(255),
-  content: z.string().max(100000).default(''),
+  title: z.string().trim().min(1).max(255).optional(),
+  content: z.preprocess((value) => (value == null ? '' : value), z.string().max(100000)).default(''),
 });
 
 module.exports = { PAGE_SLUGS, SlugParamSchema, UpdatePageSchema };

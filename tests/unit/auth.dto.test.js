@@ -67,6 +67,8 @@ describe('auth.dto', () => {
         levelIds: [1],
         roles: ['Admin'],
         userType: 'admin',
+        role: 'admin',
+        onboarding: '0',
       });
       expect(out.password).toBeUndefined();
     });

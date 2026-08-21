@@ -5,7 +5,6 @@ const ApiError = require('../../common/apiError');
 const { ok, created, noContent } = require('../../common/response');
 const pagination = require('../../common/pagination');
 const service = require('./vehicle-checks.service');
-const notifications = require('../notifications/notifications.service');
 const { relativePath } = require('../../middlewares/upload.middleware');
 
 const UPLOAD_SUBPATH = 'vehicleupload';
@@ -66,8 +65,9 @@ const adminGetDocuments = asyncHandler(async (req, res) => {
 });
 
 const adminUploadDocument = asyncHandler(async (req, res) => {
-  if (!req.file) throw ApiError.badRequest('No file uploaded');
-  const fileName = relativePath(UPLOAD_SUBPATH, req.file.filename);
+  const file = req.file || req.files?.file?.[0] || req.files?.image?.[0];
+  if (!file) throw ApiError.badRequest('No file uploaded');
+  const fileName = relativePath(UPLOAD_SUBPATH, file.filename);
   const data = await service.uploadDocument(req.params.id, req.user.name, fileName);
   return created(res, data);
 });

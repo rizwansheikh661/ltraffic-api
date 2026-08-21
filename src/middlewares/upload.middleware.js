@@ -8,6 +8,7 @@ const ApiError = require('../common/apiError');
 const ERROR_CODES = require('../constants/errorCodes');
 
 const DEFAULT_MIME = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const GENERIC_MIME = new Set(['', 'application/octet-stream', 'binary/octet-stream']);
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -35,6 +36,7 @@ function uploadFor(subpath, options = {}) {
   ensureDir(dir);
 
   const allowedMime = options.allowedMime || DEFAULT_MIME;
+  const allowedExtensions = options.allowedExtensions || null;
   const maxMb = options.maxMb || env.UPLOAD_MAX_MB;
 
   const storage = multer.diskStorage({
@@ -48,8 +50,28 @@ function uploadFor(subpath, options = {}) {
   });
 
   const fileFilter = (_req, file, cb) => {
-    if (allowedMime.length === 0 || allowedMime.includes(file.mimetype)) return cb(null, true);
-    return cb(new ApiError(415, ERROR_CODES.UPLOAD_INVALID_MIME, `Unsupported mime type: ${file.mimetype}`));
+    const extension = path.extname(file.originalname || '').slice(1).toLowerCase();
+    if (allowedExtensions && !allowedExtensions.includes(extension)) {
+      return cb(new ApiError(
+        415,
+        ERROR_CODES.UPLOAD_INVALID_MIME,
+        `Unsupported file extension: .${extension || '(none)'}`,
+      ));
+    }
+
+    const mimeAllowed = allowedMime.length === 0 || allowedMime.includes(file.mimetype);
+    // Some mobile file pickers send application/octet-stream. When the route
+    // provides an extension allow-list, the PHP-compatible extension remains
+    // authoritative for those generic MIME uploads.
+    const genericMimeAllowed = allowedExtensions
+      && allowedExtensions.includes(extension)
+      && GENERIC_MIME.has(file.mimetype);
+    if (mimeAllowed || genericMimeAllowed) return cb(null, true);
+    return cb(new ApiError(
+      415,
+      ERROR_CODES.UPLOAD_INVALID_MIME,
+      `Unsupported mime type: ${file.mimetype}`,
+    ));
   };
 
   return multer({

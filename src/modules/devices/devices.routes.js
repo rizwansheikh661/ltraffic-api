@@ -23,7 +23,10 @@ const router = Router();
  *   schemas:
  *     DeviceRegisterRequest:
  *       type: object
- *       required: [token, platform]
+ *       required: [platform]
+ *       anyOf:
+ *         - required: [token]
+ *         - required: [fcm_token]
  *       description: |
  *         Sent by the mobile app on launch AND whenever FCM issues a fresh token.
  *         The endpoint upserts — safe to call repeatedly.
@@ -33,6 +36,12 @@ const router = Router();
  *           minLength: 10
  *           maxLength: 512
  *           description: '**REQUIRED.** The FCM registration token from `messaging().getToken()` (Android) / APNs-forwarded FCM token (iOS).'
+ *           example: 'fMEP0vJqS0m:APA91bH...'
+ *         fcm_token:
+ *           type: string
+ *           minLength: 10
+ *           maxLength: 512
+ *           description: '**MOBILE ALIAS.** Same FCM value as `token`; accepted for mobile-client compatibility.'
  *           example: 'fMEP0vJqS0m:APA91bH...'
  *         platform:
  *           type: string
@@ -116,7 +125,7 @@ const router = Router();
  *           examples:
  *             android:
  *               summary: Android registration
- *               value: { token: 'fMEP0vJqS0m:APA91bH...', platform: 'android', appVersion: '1.4.2' }
+ *               value: { fcm_token: 'fMEP0vJqS0m:APA91bH...', platform: 'android', appVersion: '1.4.2' }
  *             ios:
  *               summary: iOS registration
  *               value: { token: 'dEadBeEf...', platform: 'ios', appVersion: '1.4.2' }

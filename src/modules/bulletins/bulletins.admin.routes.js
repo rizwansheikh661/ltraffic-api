@@ -17,7 +17,15 @@ const {
 const router = Router();
 const requireAdminRole = authorize(LEVELS.ADMIN, LEVELS.ADMIN1);
 const upload = uploadFor('bulletin', {
-  allowedMime: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'application/pdf'],
+  allowedMime: [
+    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp',
+    'application/pdf',
+    'application/msword', 'application/vnd.ms-powerpoint', 'application/zip',
+    'application/x-zip-compressed', 'multipart/x-zip',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ],
+  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp', 'pdf', 'doc', 'ppt', 'zip', 'xlsx', 'docx'],
 });
 
 /* ──────────────────────────────────────────────────────────────
@@ -413,15 +421,19 @@ router.get('/:id/readers',
  *       **Business rules:**
  *       - `arrival_datetime` is auto-set to `NOW()`.
  *       - `readby` is initialized to empty string (legacy column).
- *       - `new` defaults to `'1'` (Active) if omitted.
+ *       - `new` defaults to `'1'` (Active) if omitted. Clients may send
+ *         `active: true/false` instead; the API converts it to the legacy flag.
  *       - Image and download filenames are stored as-is in the DB columns.
+ *       - An active bulletin creates a `BULLETIN_PUBLISHED` inbox notification
+ *         for every unrestricted user and sends FCM to each active device token.
+ *         Push data includes `bulletinId`, `ref`, and `action=open_bulletin`.
  *
  *       **Upload:**
  *
  *       | Field | Max Files | Allowed Types | Storage Folder |
  *       |-------|-----------|---------------|----------------|
- *       | `image` | 1 | JPEG, PNG, GIF, BMP, WebP, PDF | `bulletin/` |
- *       | `download` | 1 | JPEG, PNG, GIF, BMP, WebP, PDF | `bulletin/` |
+ *       | `image` | 1 | JPEG, JPG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, DOCX | `bulletin/` |
+ *       | `download` | 1 | JPEG, JPG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, DOCX | `bulletin/` |
  *
  *       Files are stored under `UPLOADS_ROOT/bulletin/` (the PHP web root).
  *
@@ -463,14 +475,17 @@ router.get('/:id/readers',
  *                 default: '1'
  *                 description: 'Active flag. `1` = Active (employees must acknowledge), `0` = Inactive (hidden).'
  *                 example: '1'
+ *               active:
+ *                 type: boolean
+ *                 description: 'Convenience alias for `new`; true = Active, false = Inactive.'
  *               image:
  *                 type: string
  *                 format: binary
- *                 description: 'Optional image attachment (JPEG, PNG, GIF, BMP, WebP, or PDF).'
+ *                 description: 'Optional image/document attachment (JPEG, JPG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, or DOCX).'
  *               download:
  *                 type: string
  *                 format: binary
- *                 description: 'Optional downloadable file (JPEG, PNG, GIF, BMP, WebP, or PDF).'
+ *                 description: 'Optional downloadable file (JPEG, JPG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, or DOCX).'
  *     responses:
  *       201:
  *         description: Bulletin created. Returns the full bulletin object.
@@ -531,7 +546,8 @@ router.post('/',
  *
  *       **PHP compatibility:** replaces the edit form in `bulletinedit.php`.
  *       Allowed fields: `title`, `ref`, `description`, `new` (active flag),
- *       `image`, `download`.
+ *       `active`/`status` aliases, `image`, `download`. When both are sent,
+ *       `new` takes precedence. JSON and multipart form requests are accepted.
  *
  *       **Database:** UPDATE `bulletinnew` WHERE `id = :id`.
  *
@@ -541,8 +557,8 @@ router.post('/',
  *
  *       | Field | Max Files | Allowed Types | Storage Folder |
  *       |-------|-----------|---------------|----------------|
- *       | `image` | 1 | JPEG, PNG, GIF, BMP, WebP, PDF | `bulletin/` |
- *       | `download` | 1 | JPEG, PNG, GIF, BMP, WebP, PDF | `bulletin/` |
+ *       | `image` | 1 | JPEG, JPG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, DOCX | `bulletin/` |
+ *       | `download` | 1 | JPEG, JPG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, DOCX | `bulletin/` |
  *
  *       **RBAC:**
  *
@@ -587,10 +603,17 @@ router.post('/',
  *                 enum: ['0', '1']
  *                 description: 'Set active/inactive. `1` = Active, `0` = Inactive.'
  *                 example: '1'
+ *               active:
+ *                 type: boolean
+ *                 description: 'Convenience alias for `new`; true = Active, false = Inactive.'
+ *               status:
+ *                 type: string
+ *                 enum: [Active, Inactive]
+ *                 description: 'Human-readable alias for the active flag.'
  *               image:
  *                 type: string
  *                 format: binary
- *                 description: 'Replacement image. Overwrites the previous filename in DB.'
+ *                 description: 'Replacement image/document. Overwrites the previous filename in DB.'
  *               download:
  *                 type: string
  *                 format: binary

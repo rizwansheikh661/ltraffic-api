@@ -99,11 +99,17 @@ router.get('/:id',
  *         application/json:
  *           schema:
  *             type: object
- *             required: [user_level, username, name, password]
+ *             required: [username, name, password]
+ *             description: 'Provide either user_level (PHP-serialized) or level_id (1-9). Nullable profile values are accepted when round-tripping a GET response.'
  *             properties:
  *               user_level:
  *                 type: string
  *                 description: 'PHP-serialized level e.g. a:1:{i:0;s:1:"2";}'
+ *               level_id:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 9
+ *                 description: 'Friendly numeric level ID; converted to the PHP-serialized user_level column.'
  *               restricted:
  *                 type: integer
  *                 enum: [0, 1]
@@ -154,6 +160,8 @@ router.post('/',
  *     description: |
  *       Update any user account fields. All fields are optional — only provided fields are updated.
  *       If password is provided, it triggers a dual-write (MD5 + bcrypt sidecar) and revokes all refresh tokens.
+ *       `level_id` is accepted as the friendly numeric equivalent of `user_level`.
+ *       Nullable profile fields may be sent as null to clear their legacy value.
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -169,6 +177,10 @@ router.post('/',
  *             properties:
  *               user_level:
  *                 type: string
+ *               level_id:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 9
  *               restricted:
  *                 type: integer
  *                 enum: [0, 1]

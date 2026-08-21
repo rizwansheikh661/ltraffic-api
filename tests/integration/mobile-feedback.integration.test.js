@@ -49,6 +49,16 @@ async function tokenFor(username) {
   return response.body.data.accessToken;
 }
 
+async function acknowledgeAllPendingBulletins(token) {
+  const pending = await request(app)
+    .get('/api/v1/employee/bulletins/pending')
+    .set('Authorization', `Bearer ${token}`);
+  expect(pending.status).toBe(200);
+  await Promise.all(pending.body.data.map((bulletin) => request(app)
+    .post(`/api/v1/employee/bulletins/${bulletin.id}/acknowledge`)
+    .set('Authorization', `Bearer ${token}`)));
+}
+
 describe('Mobile feedback API fixes', () => {
   let adminToken;
   let admin1Token;
@@ -65,15 +75,31 @@ describe('Mobile feedback API fixes', () => {
     if (policyId) await db.pool.query('DELETE FROM policies WHERE id = :id', { id: policyId });
     await db.pool.query('DELETE FROM hr WHERE employeeid = :employeeid', { employeeid: contactEmployeeId });
     await db.pool.query('DELETE FROM timesheet WHERE ltrafficid = :ltrafficid AND week = :week', { ltrafficid: timesheetLtrafficId, week: timesheetWeek });
+    await db.pool.query('DELETE FROM bulletinread WHERE user_id IN (:adminId, :admin1Id)', { adminId, admin1Id });
+    await db.pool.query('DELETE FROM bulletinconfirm WHERE operative IN (:adminName, :admin1Name)', { adminName: adminUsername, admin1Name: admin1Username });
     await Promise.all([adminId, admin1Id].filter(Boolean).map((id) => db.pool.query('DELETE FROM lt_refresh_tokens WHERE user_id = :id', { id })));
     await db.pool.query('DELETE FROM login_users WHERE user_id IN (:adminId, :admin1Id)', { adminId, admin1Id });
     await fs.rm(path.resolve(process.cwd(), env.UPLOADS_ROOT, 'downloads', 'policies', `${policyReference}.pdf`), { force: true });
     await db.shutdown();
   });
 
-  test('My Account page GET works for authenticated admin', async () => {
-    const response = await request(app).get('/api/v1/account/pages/about-us').set('Authorization', `Bearer ${adminToken}`);
-    expect(response.status).toBe(200);
+  test('My Account page GET and admin HTML update work', async () => {
+    const current = await request(app).get('/api/v1/account/pages/about-us').set('Authorization', `Bearer ${adminToken}`);
+    expect(current.status).toBe(200);
+
+    try {
+      const update = await request(app).put('/api/v1/account/pages/about-us').set('Authorization', `Bearer ${adminToken}`).send({
+        title: 'About Us',
+        content: '<p><strong>Hjhhhhjh</strong><br/><em>Hhhhhh. Hjjjjjbb</em> hjjj</p>',
+      });
+      expect(update.status).toBe(200);
+      expect(update.body.data).toEqual(expect.objectContaining({ slug: 'about-us' }));
+    } finally {
+      await request(app).put('/api/v1/account/pages/about-us').set('Authorization', `Bearer ${adminToken}`).send({
+        title: current.body.data.title,
+        content: current.body.data.content,
+      });
+    }
   });
 
   test('Contact accepts photo_url and returns first name, surname and name', async () => {
@@ -106,6 +132,7 @@ describe('Mobile feedback API fixes', () => {
   });
 
   test('resubmitting the same pending week updates one existing timesheet', async () => {
+    await acknowledgeAllPendingBulletins(adminToken);
     const first = await request(app).post('/api/v1/employee/timesheets/submit').set('Authorization', `Bearer ${adminToken}`).send({
       week: timesheetWeek,
       days: [{ date: '2026-08-03', hours: '8', location: 'Site A', activity: 'Installation', contract: 'TfL' }],

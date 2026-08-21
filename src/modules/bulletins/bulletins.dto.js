@@ -4,6 +4,7 @@ const { fileUrl } = require('../../utils/url.helper');
 
 function bulletinAssetUrl(value) {
   if (!value) return null;
+  if (/^https?:\/\//i.test(String(value))) return fileUrl(value);
   const path = value.startsWith('bulletin/') ? value : `bulletin/${value}`;
   return fileUrl(path);
 }

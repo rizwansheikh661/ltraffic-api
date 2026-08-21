@@ -56,6 +56,27 @@ const AdminCreateSchema = z.object({
   notes: z.string().default(''),
 });
 
+const InjuryPatchSchema = z.object({
+  anyoneinjured: yesNo.nullable().optional(),
+  whowasinjured: z.string().nullable().optional(),
+  injuryreport: z.string().nullable().optional(),
+}).optional();
+
+const ReportingPatchSchema = z.object({
+  reportit: yesNo.nullable().optional(),
+  advise: yesNo.nullable().optional(),
+  laterdate: yesNo.nullable().optional(),
+  companydetails: z.string().nullable().optional(),
+}).optional();
+
+const WitnessPatchSchema = z.object({
+  witness: yesNo.nullable().optional(),
+  witnessname: z.string().nullable().optional(),
+  witnessaddress: z.string().nullable().optional(),
+  witnesscontact: z.string().nullable().optional(),
+  otherwitness: z.string().nullable().optional(),
+}).optional();
+
 const AdminUpdateSchema = z.object({
   operativesname: z.string().min(1).optional(),
   arrival_datetime: z.string().min(1).optional(),
@@ -78,7 +99,18 @@ const AdminUpdateSchema = z.object({
   otherwitness: z.string().nullable().optional(),
   notes: z.string().optional(),
   status: z.enum(['Open', 'Closed']).optional(),
-});
+  // The detail response groups these legacy columns for mobile readability.
+  // Accepting the same groups on update lets an edit form round-trip its GET
+  // response without producing validation errors.
+  injury: InjuryPatchSchema,
+  reporting: ReportingPatchSchema,
+  witnesses: WitnessPatchSchema,
+}).transform(({ injury, reporting, witnesses, ...fields }) => ({
+  ...injury,
+  ...reporting,
+  ...witnesses,
+  ...fields,
+}));
 
 const StatusUpdateSchema = z.object({
   status: z.enum(['Open', 'Closed']),

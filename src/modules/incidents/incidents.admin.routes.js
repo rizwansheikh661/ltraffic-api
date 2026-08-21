@@ -21,7 +21,12 @@ const canView = authorize(LEVELS.ADMIN, LEVELS.ADMIN1, LEVELS.ESSEX_SUPERVISOR);
 const canEdit = authorize(LEVELS.ADMIN, LEVELS.ADMIN1);
 const canDelete = authorize(LEVELS.ADMIN);
 const upload = uploadFor('admin/hsupload', {
-  allowedMime: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'application/pdf'],
+  allowedMime: [
+    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp',
+    'application/pdf', 'application/msword', 'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ],
+  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp', 'pdf', 'doc', 'ppt', 'docx'],
 });
 
 /**
@@ -208,6 +213,28 @@ router.post('/',
  *               status: { type: string, enum: [Open, Closed] }
  *               notes: { type: string }
  *               report: { type: string }
+ *               injury:
+ *                 type: object
+ *                 description: 'Optional grouped form matching the GET detail response.'
+ *                 properties:
+ *                   anyoneinjured: { type: string, enum: [Yes, No] }
+ *                   whowasinjured: { type: string, nullable: true }
+ *                   injuryreport: { type: string, nullable: true }
+ *               reporting:
+ *                 type: object
+ *                 properties:
+ *                   reportit: { type: string, enum: [Yes, No], nullable: true }
+ *                   advise: { type: string, enum: [Yes, No], nullable: true }
+ *                   laterdate: { type: string, enum: [Yes, No], nullable: true }
+ *                   companydetails: { type: string, nullable: true }
+ *               witnesses:
+ *                 type: object
+ *                 properties:
+ *                   witness: { type: string, enum: [Yes, No] }
+ *                   witnessname: { type: string, nullable: true }
+ *                   witnessaddress: { type: string, nullable: true }
+ *                   witnesscontact: { type: string, nullable: true }
+ *                   otherwitness: { type: string, nullable: true }
  *     responses:
  *       200:
  *         description: Incident updated
@@ -333,6 +360,11 @@ router.get('/:id/documents',
  *               file:
  *                 type: string
  *                 format: binary
+ *                 description: JPEG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, or DOCX
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Legacy PHP field alias for file
  *     responses:
  *       201:
  *         description: Document uploaded
@@ -341,7 +373,7 @@ router.post('/:id/documents',
   authenticate,
   canEdit,
   validate({ params: IdParamSchema }),
-  upload.single('file'),
+  upload.fields([{ name: 'file', maxCount: 1 }, { name: 'image', maxCount: 1 }]),
   ctrl.adminUploadDocument,
 );
 

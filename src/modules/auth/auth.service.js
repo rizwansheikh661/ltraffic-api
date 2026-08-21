@@ -20,6 +20,7 @@ const {
 const { toMysqlDatetime } = require('../../utils/date.helper');
 
 const repo = require('./auth.repository');
+const devicesRepository = require('../devices/devices.repository');
 const bulletinRepository = require('../bulletins/bulletins.repository');
 const levelsCache = require('./levels.cache');
 const { publicUser, resolveLevels, userTypeFromLevelIds } = require('./auth.dto');
@@ -135,7 +136,7 @@ function assertLevelsUsable(levelIds) {
 // hash, so verify returns false, but the response time is comparable to the real path.
 const DUMMY_BCRYPT_HASH = '$2a$10$CwTycUXWue0Thq9StjUM0uJ8.tCkFqOZBUXWue0Thq9StjUM0uabc';
 
-async function login({ identifier, password, deviceId, ip, userAgent }) {
+async function login({ identifier, password, deviceId, fcmToken, platform, ip, userAgent }) {
   const user = await repo.findUserByUsernameOrEmail(identifier);
 
   if (!user) {
@@ -171,6 +172,16 @@ async function login({ identifier, password, deviceId, ip, userAgent }) {
     await repo.recordLogin(user.user_id, ip || '');
   } catch (err) {
     logger.warn(`[auth] login_timestamps write failed for user ${user.user_id}: ${err.message}`);
+  }
+
+  // Register a token supplied with login, but never make authentication fail
+  // when this optional push-token write is unavailable.
+  if (fcmToken && platform) {
+    try {
+      await devicesRepository.upsertDeviceToken({ userId: user.user_id, token: fcmToken, platform });
+    } catch (err) {
+      logger.warn(`[auth] device token registration failed for user ${user.user_id}: ${err.message}`);
+    }
   }
 
   const pendingBulletinIds = await bulletinRepository.getUnreadBulletinIds(user.user_id);

@@ -3,6 +3,7 @@
 const repo = require('./bulletins.repository');
 const { formatBulletin, formatBulletinForEmployee } = require('./bulletins.dto');
 const ApiError = require('../../common/apiError');
+const notifications = require('../notifications/notifications.service');
 
 // ── Admin ──────────────────────────────────────────────────────
 
@@ -26,6 +27,7 @@ async function getReaders(id) {
 async function create(fields) {
   const id = await repo.create(fields);
   const row = await repo.findById(id);
+  if (String(row.new) === '1') await notifications.notifyBulletinPublished(row);
   return formatBulletin(row);
 }
 
@@ -34,6 +36,9 @@ async function update(id, fields) {
   if (!existing) throw ApiError.notFound('Bulletin not found');
   await repo.update(id, fields);
   const row = await repo.findById(id);
+  if (String(existing.new) !== '1' && String(row.new) === '1') {
+    await notifications.notifyBulletinPublished(row);
+  }
   return formatBulletin(row);
 }
 

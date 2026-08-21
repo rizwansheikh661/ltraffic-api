@@ -11,13 +11,21 @@ const LoginSchema = z.object({
   email: z.string().trim().max(255).optional(),
   password,
   deviceId: z.string().trim().max(128).optional(),
+  fcm_token: z.string().trim().min(10).max(512).optional(),
+  fcmToken: z.string().trim().min(10).max(512).optional(),
+  platform: z.enum(['ios', 'android']).optional(),
 }).transform((v) => ({
   identifier: (v.identifier || v.username || v.email || '').trim(),
   password: v.password,
   deviceId: v.deviceId || null,
+  fcmToken: v.fcm_token || v.fcmToken || null,
+  platform: v.platform || null,
 })).refine((v) => v.identifier.length > 0, {
   message: 'identifier is required (username or email)',
   path: ['identifier'],
+}).refine((v) => !v.fcmToken || Boolean(v.platform), {
+  message: 'platform is required when fcm_token is provided',
+  path: ['platform'],
 });
 
 const RefreshSchema = z.object({

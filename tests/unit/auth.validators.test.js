@@ -29,6 +29,20 @@ describe('auth.validators', () => {
       const r = LoginSchema.parse({ email: 'a@b.co', password: 'x', deviceId: '  d1  ' });
       expect(r.deviceId).toBe('d1');
     });
+    test('accepts mobile fcm_token + platform for login registration', () => {
+      const r = LoginSchema.parse({
+        email: 'a@b.co',
+        password: 'x',
+        fcm_token: 'fcm-token-value-123',
+        platform: 'android',
+      });
+      expect(r.fcmToken).toBe('fcm-token-value-123');
+      expect(r.platform).toBe('android');
+    });
+    test('requires platform when fcm_token is supplied', () => {
+      expect(() => LoginSchema.parse({ email: 'a@b.co', password: 'x', fcm_token: 'fcm-token-value-123' }))
+        .toThrow(/platform/i);
+    });
     test('rejects when neither username/email/identifier provided', () => {
       expect(() => LoginSchema.parse({ password: 'x' })).toThrow(/identifier/i);
     });

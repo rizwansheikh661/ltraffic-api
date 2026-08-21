@@ -19,7 +19,13 @@ const canAccess = authorize(
   LEVELS.CIVILS_TFL_DRIVER, LEVELS.CIVILS_TRAILER_DRIVER, LEVELS.ESSEX_SUPERVISOR, LEVELS.CUSTOMER,
 );
 const upload = uploadFor('admin/hsupload', {
-  allowedMime: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'application/pdf'],
+  allowedMime: [
+    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp',
+    'application/pdf', 'application/msword', 'application/vnd.ms-powerpoint',
+    'application/zip', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ],
+  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp', 'pdf', 'doc', 'ppt', 'zip', 'xlsx', 'docx'],
 });
 
 /**
@@ -28,7 +34,7 @@ const upload = uploadFor('admin/hsupload', {
  *   post:
  *     tags: [Incidents]
  *     summary: Report an incident
- *     description: Submit a new H&S incident report. Operative name and reported-by are set from JWT. Image upload optional.
+ *     description: Submit a new H&S incident report. Operative name and reported-by are set from JWT. Optional image or supporting document uploads are accepted (PHP-compatible formats).
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -62,7 +68,7 @@ const upload = uploadFor('admin/hsupload', {
  *                 items:
  *                   type: string
  *                   format: binary
- *                 description: Up to 10 supporting images
+ *                 description: Up to 10 supporting images or documents (JPEG, PNG, GIF, BMP, WebP, PDF, DOC, PPT, ZIP, XLSX, DOCX)
  *     responses:
  *       201:
  *         description: Incident reported

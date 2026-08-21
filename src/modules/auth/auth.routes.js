@@ -32,7 +32,9 @@ const router = Router();
  *       description: |
  *         Provide ONE of `identifier`, `username`, or `email` — any of the three
  *         works. `password` is always required. `deviceId` is optional but strongly
- *         recommended for per-device logout support.
+ *         recommended for per-device logout support. Mobile clients may also send
+ *         `fcm_token` and `platform`; when both are present, the token is registered
+ *         automatically for the authenticated user.
  *
  *         **Validation:** at least one of `identifier`, `username`, or `email`
  *         must be non-empty after trimming, otherwise the server returns 422.
@@ -42,10 +44,14 @@ const router = Router();
  *         | identifier / username / email | ONE required | Merged server-side |
  *         | password | Yes | 1–200 chars |
  *         | deviceId | No | Ties refresh token to device |
+ *         | fcm_token | No | Auto-registers when `platform` is also supplied |
+ *         | platform | No | `android` or `ios`; required with `fcm_token` |
  *       example:
  *         identifier: 'admin'
  *         password: 'Test@1234'
  *         deviceId: 'a1b2c3-d4e5f6'
+ *         fcm_token: 'fMEP0vJqS0m:APA91bH...'
+ *         platform: 'android'
  *       properties:
  *         identifier:
  *           type: string
@@ -77,6 +83,17 @@ const router = Router();
  *             `UIDevice.identifierForVendor`). Ties the issued refresh token to
  *             this device so per-device logout is possible later.
  *           example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
+ *         fcm_token:
+ *           type: string
+ *           minLength: 10
+ *           maxLength: 512
+ *           description: '**OPTIONAL.** FCM token to register after successful login.'
+ *           example: 'fMEP0vJqS0m:APA91bH...'
+ *         platform:
+ *           type: string
+ *           enum: [ios, android]
+ *           description: '**OPTIONAL.** Required together with `fcm_token`.'
+ *           example: 'android'
  *
  *     LoginResponse:
  *       type: object
@@ -420,6 +437,13 @@ const router = Router();
  *         application/json:
  *           schema: { $ref: '#/components/schemas/LoginRequest' }
  *           examples:
+ *             withFcmToken:
+ *               summary: Login with FCM token (Android)
+ *               value:
+ *                 email: 'al@ltraffic.co.uk'
+ *                 password: 'Test@1234'
+ *                 fcm_token: 'fMEP0vJqS0m:APA91bH...'
+ *                 platform: 'android'
  *             withEmail:
  *               summary: Login with email
  *               value:

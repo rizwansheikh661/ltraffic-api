@@ -20,7 +20,11 @@ const canView = authorize(LEVELS.ADMIN, LEVELS.ADMIN1, LEVELS.ADMIN2);
 const canEdit = authorize(LEVELS.ADMIN, LEVELS.ADMIN1);
 const canDelete = authorize(LEVELS.ADMIN);
 const upload = uploadFor('vehicleupload', {
-  allowedMime: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+  allowedMime: [
+    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp',
+    'application/pdf', 'application/msword', 'application/vnd.ms-powerpoint',
+  ],
+  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp', 'pdf', 'doc', 'ppt'],
 });
 
 /**
@@ -341,6 +345,11 @@ router.get('/:id/documents',
  *               file:
  *                 type: string
  *                 format: binary
+ *                 description: JPEG, PNG, GIF, BMP, WebP, PDF, DOC, or PPT (PHP-compatible formats)
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Legacy PHP field alias for file
  *     responses:
  *       201:
  *         description: Document uploaded
@@ -351,7 +360,7 @@ router.post('/:id/documents',
   authenticate,
   canEdit,
   validate({ params: IdParamSchema }),
-  upload.single('file'),
+  upload.fields([{ name: 'file', maxCount: 1 }, { name: 'image', maxCount: 1 }]),
   ctrl.adminUploadDocument,
 );
 

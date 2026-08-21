@@ -5,6 +5,7 @@ const ctrl = require('./contacts.controller');
 const { authenticate } = require('../../middlewares/auth.middleware');
 const { authorize } = require('../../middlewares/rbac.middleware');
 const { validate } = require('../../middlewares/validate.middleware');
+const { uploadFor } = require('../../middlewares/upload.middleware');
 const { LEVELS } = require('../../constants/roles');
 const {
   ListQuerySchema,
@@ -16,6 +17,10 @@ const {
 const router = Router();
 const canManage = authorize(LEVELS.ADMIN, LEVELS.ADMIN1);
 const canDelete = authorize(LEVELS.ADMIN);
+const imageUpload = uploadFor('admin/employeephoto', {
+  allowedMime: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp', 'image/webp'],
+  allowedExtensions: ['jpeg', 'jpg', 'png', 'gif', 'bmp', 'webp'],
+});
 
 /**
  * @openapi
@@ -40,7 +45,7 @@ const canDelete = authorize(LEVELS.ADMIN);
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required: [employeeid, firstname, surname]
@@ -53,12 +58,13 @@ const canDelete = authorize(LEVELS.ADMIN);
  *               jobtitle: { type: string, example: 'Traffic Operative' }
  *               linemanager: { type: string, example: 'Anthony Louch' }
  *               location: { type: string, example: 'Head Office' }
+ *               image: { type: string, format: binary, description: 'Optional employee photo (JPEG, PNG, GIF, BMP, or WebP). Aliases: photo, file.' }
  *     responses:
  *       201: { description: Contact created }
  *       409: { description: Employee ID already exists }
  */
 router.get('/', authenticate, canManage, validate({ query: ListQuerySchema }), ctrl.list);
-router.post('/', authenticate, canManage, validate({ body: CreateSchema }), ctrl.create);
+router.post('/', authenticate, canManage, imageUpload.fields([{ name: 'image', maxCount: 1 }, { name: 'photo', maxCount: 1 }, { name: 'file', maxCount: 1 }]), validate({ body: CreateSchema }), ctrl.create);
 
 /**
  * @openapi
@@ -82,7 +88,7 @@ router.post('/', authenticate, canManage, validate({ body: CreateSchema }), ctrl
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
@@ -94,6 +100,7 @@ router.post('/', authenticate, canManage, validate({ body: CreateSchema }), ctrl
  *               jobtitle: { type: string }
  *               linemanager: { type: string }
  *               location: { type: string }
+ *               image: { type: string, format: binary, description: 'Replacement employee photo (JPEG, PNG, GIF, BMP, or WebP). Aliases: photo, file.' }
  *     responses:
  *       200: { description: Contact updated }
  *       404: { description: Contact not found }
@@ -109,7 +116,7 @@ router.post('/', authenticate, canManage, validate({ body: CreateSchema }), ctrl
  *       404: { description: Contact not found }
  */
 router.get('/:id', authenticate, canManage, validate({ params: IdParamSchema }), ctrl.getById);
-router.put('/:id', authenticate, canManage, validate({ params: IdParamSchema, body: UpdateSchema }), ctrl.update);
+router.put('/:id', authenticate, canManage, imageUpload.fields([{ name: 'image', maxCount: 1 }, { name: 'photo', maxCount: 1 }, { name: 'file', maxCount: 1 }]), validate({ params: IdParamSchema, body: UpdateSchema }), ctrl.update);
 router.delete('/:id', authenticate, canDelete, validate({ params: IdParamSchema }), ctrl.remove);
 
 module.exports = router;

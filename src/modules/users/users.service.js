@@ -21,6 +21,12 @@ function normaliseLevelInput(fields) {
     next.user_level = serialiseLevel(next.level_id);
     delete next.level_id;
   }
+  // Admin forms commonly send the nullable values returned by GET /admin/users
+  // back unchanged.  The legacy table uses empty strings for cleared profile
+  // fields, so convert those nulls before duplicate checks and SQL writes.
+  for (const key of ['email', 'teamup', 'vehiclereg', 'ltrafficid', 'team', 'name1', 'onboarding']) {
+    if (next[key] === null) next[key] = '';
+  }
   return next;
 }
 
@@ -68,6 +74,17 @@ async function updateUser(id, fields) {
   if (otherFields.username && otherFields.username !== existing.username) {
     const duplicate = await repo.findByUsername(otherFields.username);
     if (duplicate) throw ApiError.conflict('Username already exists');
+  }
+
+  if (otherFields.email !== undefined) {
+    const email = String(otherFields.email || '').trim();
+    if (email && email !== String(existing.email || '').trim()) {
+      const duplicate = await repo.findByEmail(email);
+      if (duplicate && Number(duplicate.user_id) !== Number(id)) {
+        throw ApiError.conflict('Email already exists');
+      }
+    }
+    otherFields.email = email;
   }
 
   if (password) {

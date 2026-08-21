@@ -1,11 +1,135 @@
 'use strict';
-const repo = require('./notifications.repository');
+
+const ApiError = require('../../common/apiError');
+const logger = require('../../config/logger');
 const firebase = require('../../config/firebase');
-const { resolveLevels } = require('../auth/auth.dto');
 const { LEVELS } = require('../../constants/roles');
+const { resolveLevels } = require('../auth/auth.dto');
+const repo = require('./notifications.repository');
+
 const EVENTS = ['TIMESHEET_SUBMITTED', 'INCIDENT_REPORTED', 'VEHICLE_CHECK_SUBMITTED'];
-function audience(rows, pref) { return rows.filter((row) => { const levels=resolveLevels(row.user_level); return (pref.notify_admin && levels.includes(LEVELS.ADMIN)) || (pref.notify_manager && !levels.includes(LEVELS.ADMIN) && [LEVELS.ADMIN1,LEVELS.ADMIN2,LEVELS.ESSEX_SUPERVISOR].some((l)=>levels.includes(l))); }); }
-async function listPreferences(){ return repo.preferences(); }
-async function updatePreference(eventType, fields, userId){ if(!EVENTS.includes(eventType)) throw require('../../common/apiError').notFound('Notification event not found'); return repo.setPreference(eventType,fields,userId); }
-async function notifySubmission({eventType,title,body,data}) { try { const pref=await repo.preference(eventType); const users=audience(await repo.recipients(),pref); await Promise.all(users.map(async (u)=>{ const id=await repo.createInbox(u.user_id,eventType,title,body,data); const tokens=await repo.tokens(u.user_id); if(!tokens.length){await repo.log(id,u.user_id,'skipped','No active device token');return;} try { const result=await firebase.sendToTokens(tokens.map((t)=>t.token),{notification:{title,body},data:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,String(v)]))}); await repo.log(id,u.user_id,result.disabled?'skipped':result.failureCount?'failed':'sent',result.disabled?'FCM disabled':null); } catch(error){await repo.log(id,u.user_id,'failed',error.message);}})); } catch(error){ require('../../config/logger').warn('[notifications] submission alert failed',{eventType,error:error.message}); } }
-module.exports={ EVENTS, listPreferences, updatePreference, notifySubmission };
+const BULLETIN_EVENT = 'BULLETIN_PUBLISHED';
+
+function audience(rows, preference) {
+  return rows.filter((row) => {
+    const levels = resolveLevels(row.user_level);
+    const isAdmin = levels.includes(LEVELS.ADMIN);
+    const isManager = !isAdmin && [LEVELS.ADMIN1, LEVELS.ADMIN2, LEVELS.ESSEX_SUPERVISOR]
+      .some((level) => levels.includes(level));
+    return (preference.notify_admin && isAdmin) || (preference.notify_manager && isManager);
+  });
+}
+
+function stringData(data) {
+  return Object.fromEntries(Object.entries(data || {}).map(([key, value]) => [key, String(value)]));
+}
+
+function deliveryStatus(result) {
+  if (result.disabled) return { status: 'skipped', message: 'FCM disabled' };
+  if (result.failureCount) return { status: 'failed', message: null };
+  return { status: 'sent', message: null };
+}
+
+async function deliverToUser(user, eventType, title, body, data) {
+  const notificationId = await repo.createInbox(user.user_id, eventType, title, body, data);
+  const tokens = await repo.tokens(user.user_id);
+  if (!tokens.length) {
+    await repo.log(notificationId, user.user_id, 'skipped', 'No active device token');
+    return;
+  }
+
+  try {
+    const result = await firebase.sendToTokens(tokens.map((token) => token.token), {
+      notification: { title, body },
+      data: stringData(data),
+    });
+    const delivery = deliveryStatus(result);
+    await repo.log(notificationId, user.user_id, delivery.status, delivery.message);
+  } catch (error) {
+    await repo.log(notificationId, user.user_id, 'failed', error.message);
+  }
+}
+
+async function listPreferences() {
+  return repo.preferences();
+}
+
+async function updatePreference(eventType, fields, userId) {
+  if (!EVENTS.includes(eventType)) throw ApiError.notFound('Notification event not found');
+  return repo.setPreference(eventType, fields, userId);
+}
+
+async function notifySubmission({ eventType, title, body, data }) {
+  try {
+    const preference = await repo.preference(eventType);
+    const users = audience(await repo.recipients(), preference);
+    await Promise.all(users.map((user) => deliverToUser(user, eventType, title, body, data)));
+  } catch (error) {
+    logger.warn('[notifications] submission alert failed', { eventType, error: error.message });
+  }
+}
+
+async function notifyBulletinPublished(bulletin) {
+  const title = bulletin.title || 'New LTraffic bulletin';
+  const body = bulletin.description || 'A new bulletin is available. Please open Bulletins to read it.';
+  const data = {
+    bulletinId: bulletin.id,
+    ref: bulletin.ref || '',
+    action: 'open_bulletin',
+  };
+
+  try {
+    const users = await repo.recipients();
+    await Promise.all(users.map((user) => deliverToUser(user, BULLETIN_EVENT, title, body, data)));
+  } catch (error) {
+    logger.warn('[notifications] bulletin alert failed', { error: error.message });
+  }
+}
+
+async function sendPushTest(userId, { title, body, data = {} }) {
+  const tokens = await repo.tokens(userId);
+  if (!tokens.length) throw ApiError.notFound('No active device token is registered for this admin');
+
+  const payload = {
+    notification: { title, body },
+    data: stringData({ ...data, action: 'test_push' }),
+  };
+
+  let result;
+  try {
+    result = await firebase.sendToTokens(tokens.map((token) => token.token), payload);
+  } catch (error) {
+    logger.warn('[notifications] push test failed', { userId, error: error.message });
+    throw ApiError.internal('Push notification could not be sent');
+  }
+
+  const successCount = Number(result?.successCount || 0);
+  const failureCount = Number(result?.failureCount || 0);
+  let status = 'sent';
+  if (result?.disabled) status = 'disabled';
+  else if (failureCount) status = 'failed';
+  logger.info('[notifications] push test completed', {
+    userId,
+    status,
+    tokenCount: tokens.length,
+    successCount,
+    failureCount,
+  });
+  return {
+    status,
+    fcmEnabled: firebase.isEnabled(),
+    tokenCount: tokens.length,
+    successCount,
+    failureCount,
+  };
+}
+
+module.exports = {
+  EVENTS,
+  BULLETIN_EVENT,
+  listPreferences,
+  updatePreference,
+  notifySubmission,
+  notifyBulletinPublished,
+  sendPushTest,
+};

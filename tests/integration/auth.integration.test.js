@@ -300,8 +300,24 @@ describe('Devices — integration', () => {
   beforeAll(async () => {
     const r = await request(app)
       .post(`${P}/auth/login`)
-      .send({ email: TEST_EMAIL, password: TEST_PASSWORD });
+      .send({
+        email: TEST_EMAIL,
+        password: TEST_PASSWORD,
+        fcm_token: androidToken,
+        platform: 'android',
+      });
     bearer = r.body.data.accessToken;
+  });
+
+  test('login fcm_token is registered for the authenticated user', async () => {
+    const [rows] = await db.pool.query(
+      'SELECT user_id, token, platform, revoked_at FROM lt_device_tokens WHERE token = :token',
+      { token: androidToken },
+    );
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0].user_id)).toBe(Number(testUserId));
+    expect(rows[0].platform).toBe('android');
+    expect(rows[0].revoked_at).toBeNull();
   });
 
   afterAll(async () => {
@@ -313,7 +329,7 @@ describe('Devices — integration', () => {
     const reg = await request(app)
       .post(`${P}/devices/register`)
       .set('authorization', `Bearer ${bearer}`)
-      .send({ token: androidToken, platform: 'android', appVersion: '1.0.0' });
+      .send({ fcm_token: androidToken, platform: 'android', appVersion: '1.0.0' });
     expect(reg.status).toBe(200);
     expect(reg.body.data.registered).toBe(true);
 

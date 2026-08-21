@@ -117,6 +117,9 @@ router.get('/:type/:id',
  *               reference: { type: string, description: Document Reference }
  *               title: { type: string, description: Policy Title }
  *               version: { type: string, description: Document Issue / Version }
+ *               pol1: { type: string, description: 'Legacy alias for reference (also ms1/pro1/cos1 by document type)' }
+ *               pol2: { type: string, description: 'Legacy alias for title (also ms2/pro2/cos2 by document type)' }
+ *               pol3: { type: string, description: 'Legacy alias for version (also ms3/pro3/cos3 by document type)' }
  *     responses:
  *       201:
  *         description: Document created
@@ -156,6 +159,9 @@ router.post('/:type',
  *               reference: { type: string }
  *               title: { type: string }
  *               version: { type: string }
+ *               pol1: { type: string, description: 'Legacy alias for reference' }
+ *               pol2: { type: string, description: 'Legacy alias for title' }
+ *               pol3: { type: string, description: 'Legacy alias for version' }
  *     responses:
  *       200:
  *         description: Document updated

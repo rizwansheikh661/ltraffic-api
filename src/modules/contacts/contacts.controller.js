@@ -4,6 +4,9 @@ const asyncHandler = require('../../common/asyncHandler');
 const { ok, created, noContent } = require('../../common/response');
 const pagination = require('../../common/pagination');
 const service = require('./contacts.service');
+const { relativePath } = require('../../middlewares/upload.middleware');
+
+const CONTACT_IMAGE_UPLOAD = 'admin/employeephoto';
 
 const list = asyncHandler(async (req, res) => {
   const { page, limit, offset } = pagination.parse(req.query);
@@ -18,12 +21,22 @@ const getById = asyncHandler(async (req, res) => {
 });
 
 const create = asyncHandler(async (req, res) => {
-  const data = await service.create(req.body);
+  const fields = { ...req.body };
+  const image = req.files?.image?.[0] || req.files?.photo?.[0] || req.files?.file?.[0];
+  if (image) {
+    fields.photo_url = relativePath(CONTACT_IMAGE_UPLOAD, image.filename).replace(/^admin\//, '');
+  }
+  const data = await service.create(fields);
   return created(res, data);
 });
 
 const update = asyncHandler(async (req, res) => {
-  const data = await service.update(req.params.id, req.body);
+  const fields = { ...req.body };
+  const image = req.files?.image?.[0] || req.files?.photo?.[0] || req.files?.file?.[0];
+  if (image) {
+    fields.photo_url = relativePath(CONTACT_IMAGE_UPLOAD, image.filename).replace(/^admin\//, '');
+  }
+  const data = await service.update(req.params.id, fields);
   return ok(res, data);
 });
 
