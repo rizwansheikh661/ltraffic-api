@@ -60,6 +60,8 @@ describe('Admin push notification test endpoint', () => {
 
   afterAll(async () => {
     if (sendSpy) sendSpy.mockRestore();
+    await db.pool.query('DELETE FROM lt_notification_logs WHERE user_id IN (:adminId, :employeeId)', { adminId, employeeId });
+    await db.pool.query('DELETE FROM lt_notifications WHERE user_id IN (:adminId, :employeeId)', { adminId, employeeId });
     await db.pool.query('DELETE FROM lt_device_tokens WHERE token = :token', { token: adminTokenValue });
     await db.pool.query('DELETE FROM lt_refresh_tokens WHERE user_id IN (:adminId, :employeeId)', { adminId, employeeId });
     await db.pool.query('DELETE FROM lt_user_credentials WHERE user_id IN (:adminId, :employeeId)', { adminId, employeeId });
@@ -106,5 +108,63 @@ describe('Admin push notification test endpoint', () => {
       notification: { title: 'Mobile push check', body: 'It works' },
       data: { source: 'qa', attempt: '1', action: 'test_push' },
     });
+  });
+
+  test('lists per-user notifications and supports read, unread, and mark-all-read', async () => {
+    const [adminNotification] = await db.pool.query(
+      `INSERT INTO lt_notifications (user_id, type, title, body, data_json)
+       VALUES (:userId, 'BULLETIN_PUBLISHED', 'Admin bulletin', 'Please read this', :data)`,
+      { userId: adminId, data: JSON.stringify({ bulletinId: 321, action: 'open_bulletin' }) },
+    );
+    await db.pool.query(
+      `INSERT INTO lt_notifications (user_id, type, title, body)
+       VALUES (:userId, 'INCIDENT_REPORTED', 'Employee incident', 'New incident')`,
+      { userId: employeeId },
+    );
+
+    const list = await request(app)
+      .get('/api/v1/notifications?page=1&limit=10')
+      .set('Authorization', `Bearer ${adminAccessToken}`);
+    expect(list.status).toBe(200);
+    expect(list.body.meta).toEqual(expect.objectContaining({ page: 1, limit: 10, total: 1, unread_count: 1 }));
+    expect(list.body.data).toEqual([
+      expect.objectContaining({
+        id: adminNotification.insertId,
+        type: 'BULLETIN_PUBLISHED',
+        is_read: false,
+        read_at: null,
+        data: { bulletinId: 321, action: 'open_bulletin' },
+      }),
+    ]);
+
+    const foreignRead = await request(app)
+      .patch(`/api/v1/notifications/${adminNotification.insertId}/read`)
+      .set('Authorization', `Bearer ${employeeAccessToken}`);
+    expect(foreignRead.status).toBe(404);
+
+    const read = await request(app)
+      .patch(`/api/v1/notifications/${adminNotification.insertId}/read`)
+      .set('Authorization', `Bearer ${adminAccessToken}`);
+    expect(read.status).toBe(200);
+    expect(read.body.data).toEqual(expect.objectContaining({ id: adminNotification.insertId, is_read: true }));
+    expect(read.body.data.read_at).toBeTruthy();
+
+    const unreadOnly = await request(app)
+      .get('/api/v1/notifications?unread=true')
+      .set('Authorization', `Bearer ${adminAccessToken}`);
+    expect(unreadOnly.status).toBe(200);
+    expect(unreadOnly.body.data).toEqual([]);
+    expect(unreadOnly.body.meta.unread_count).toBe(0);
+
+    await db.pool.query(
+      `INSERT INTO lt_notifications (user_id, type, title, body)
+       VALUES (:userId, 'TIMESHEET_SUBMITTED', 'New timesheet', 'A timesheet needs review')`,
+      { userId: adminId },
+    );
+    const readAll = await request(app)
+      .patch('/api/v1/notifications/read-all')
+      .set('Authorization', `Bearer ${adminAccessToken}`);
+    expect(readAll.status).toBe(200);
+    expect(readAll.body.data).toEqual({ updated: 1 });
   });
 });

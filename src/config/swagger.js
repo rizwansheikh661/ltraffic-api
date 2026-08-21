@@ -90,6 +90,10 @@ const definition = {
         'This is a new Node-only table (`lt_device_tokens`). PHP does not manage push tokens.',
       ].join('\n'),
     },
+    {
+      name: 'Notifications',
+      description: 'Authenticated-user notification inbox, read state, and unread counts.',
+    },
 
     {
       name: 'My Account',
@@ -1486,6 +1490,11 @@ const definition = {
           page: { type: 'integer', example: 1, description: 'Current page number (1-based).' },
           limit: { type: 'integer', example: 20, description: 'Items per page.' },
           total: { type: 'integer', example: 142, description: 'Total matching rows across all pages.' },
+          unread_count: {
+            type: 'integer',
+            example: 4,
+            description: 'Notification inbox only: total unread notifications for the authenticated user.',
+          },
         },
       },
       ErrorEnvelope: {
@@ -1641,7 +1650,7 @@ const definition = {
     },
     {
       name: 'Common APIs',
-      tags: ['Devices', 'Bulletins', 'Contacts', 'Documents', 'Onboarding', 'My Account'],
+      tags: ['Devices', 'Notifications', 'Bulletins', 'Contacts', 'Documents', 'Onboarding', 'My Account'],
     },
     {
       name: 'Employee APIs',

@@ -47,6 +47,7 @@ const tflAdminRoutes = require('../modules/tfl/tfl.admin.routes');
 const tflEmployeeRoutes = require('../modules/tfl/tfl.employee.routes');
 const contentPagesRoutes = require('../modules/content-pages/content-pages.routes');
 const notificationAdminRoutes = require('../modules/notifications/notifications.admin.routes');
+const notificationRoutes = require('../modules/notifications/notifications.routes');
 
 const router = Router();
 
@@ -54,6 +55,7 @@ router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/devices', deviceRoutes);
 router.use('/account/pages', contentPagesRoutes);
+router.use('/notifications', notificationRoutes);
 
 // This must precede all employee business modules. Employees can only use the
 // bulletin endpoints until every active bulletin has been acknowledged.

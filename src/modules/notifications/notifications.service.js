@@ -10,6 +10,29 @@ const repo = require('./notifications.repository');
 const EVENTS = ['TIMESHEET_SUBMITTED', 'INCIDENT_REPORTED', 'VEHICLE_CHECK_SUBMITTED'];
 const BULLETIN_EVENT = 'BULLETIN_PUBLISHED';
 
+function parseData(value) {
+  if (value === null || value === undefined || value === '') return {};
+  if (typeof value === 'object') return value;
+  try {
+    return JSON.parse(value);
+  } catch (_error) {
+    return {};
+  }
+}
+
+function formatNotification(row) {
+  return {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    body: row.body || null,
+    data: parseData(row.data_json),
+    sent_at: row.sent_at,
+    read_at: row.read_at || null,
+    is_read: Boolean(row.read_at),
+  };
+}
+
 function audience(rows, preference) {
   return rows.filter((row) => {
     const levels = resolveLevels(row.user_level);
@@ -52,6 +75,26 @@ async function deliverToUser(user, eventType, title, body, data) {
 
 async function listPreferences() {
   return repo.preferences();
+}
+
+async function list(userId, { limit, offset, unread }) {
+  const result = await repo.listForUser({ userId, limit, offset, unread });
+  return {
+    data: result.rows.map(formatNotification),
+    total: result.total,
+    unreadCount: result.unreadCount,
+  };
+}
+
+async function markRead(id, userId) {
+  const row = await repo.findForUser(id, userId);
+  if (!row) throw ApiError.notFound('Notification not found');
+  return formatNotification(await repo.markRead(id, userId));
+}
+
+async function markAllRead(userId) {
+  const updated = await repo.markAllRead(userId);
+  return { updated };
 }
 
 async function updatePreference(eventType, fields, userId) {
@@ -127,6 +170,10 @@ async function sendPushTest(userId, { title, body, data = {} }) {
 module.exports = {
   EVENTS,
   BULLETIN_EVENT,
+  formatNotification,
+  list,
+  markRead,
+  markAllRead,
   listPreferences,
   updatePreference,
   notifySubmission,
