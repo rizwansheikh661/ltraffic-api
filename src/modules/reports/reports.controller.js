@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
+const puppeteer = require('puppeteer');
 const { pool } = require('../../config/db');
 const { LEGACY } = require('../../constants/tables');
 const env = require('../../config/env');
@@ -21,6 +22,40 @@ const BLUE = '#091e42';
 const GREY = '#707070';
 
 function text(value) { return value == null || value === '' ? '-' : String(value); }
+
+function escapeHtml(value) {
+  return text(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function imageData(file) {
+  if (!fs.existsSync(file)) return null;
+  const ext = path.extname(file).slice(1).toLowerCase().replace('jpg', 'jpeg');
+  return `data:image/${ext};base64,${fs.readFileSync(file).toString('base64')}`;
+}
+
+function htmlField(label, val) { return `<div class="field"><span class="label">${escapeHtml(label)}</span><span class="value">${escapeHtml(val)}</span></div>`; }
+function htmlSection(title, fields) { return `<section><h2>${escapeHtml(title)}</h2>${fields.map(([l, v]) => htmlField(l, v)).join('')}</section>`; }
+
+function htmlReport(type, row) {
+  const logo = imageData(path.join(env.UPLOADS_ROOT, 'pdf', 'logo.jpeg'));
+  const fieldMap = type === 'vcpdf' ? [
+    htmlSection('Driver & Vehicle Details', [['Vehicle Check ID', row.id], ['Drivers Name', row.drivername], ['Vehicle Registration', row.vehiclereg], ['Mileage', row.mileage], ['Inspection Date', row.arrival_datetime]]),
+    htmlSection('Planning Your Trip', [['Route planned?', row.routeplanned], ['Road conditions check?', row.roadconditions], ['Dressed for weather?', row.dressedforweather], ['Emergency equipment available?', row.emergencyequip]]),
+    htmlSection('Circle Check', [['Tyre(s) condition good?', row.tires], ['Lights and signals?', row.lights], ['Windshield/Windows?', row.windows], ['Load secured?', row.loads]]),
+    htmlSection('Under the Hood', [['Washer fluid?', row.washer], ['Oil level?', row.oil], ['Fluids?', row.fluid], ['Belts?', row.belts]]),
+    htmlSection('Behind the Wheel', [['Seatbelts On!?', row.seatbelt], ['Horn/wipers?', row.horn], ['Mirrors?', row.mirrors], ['Brakes?', row.brakes]]),
+    htmlSection('Vehicle Load, Weight & Trailer Checks', [['Tailer Coupling Secured?', row.trailercoupling], ['Safety Breakaway Cable Secured?', row.safetyconnection], ['Load Safe & Secured?', row.loadsecured], ['Load within Weight Limit of Vehicle and/or Trailer?', row.loadweight]]),
+    htmlSection('Vehicle Condition Confirmation', [['Vehicle Condition?', row.vehiclecondition], ['Vehicle Safe to Drive?', row.safe], ['Report of any defects/damage', row.report], ['Notes', row.notes]]),
+  ].join('') : [
+    htmlSection('Operative & Location Details', [['Incident ID', row.id], ['Operatives Name', row.operativesname], ['Date/Time of Incident', row.arrival_datetime], ['Type of Incident', row.type], ['Location of Incident', row.location], ['Reported by', row.reportedby]]),
+    htmlSection('Description: Please explain fully and clearly what happened', [['What happened (please give details)?', row.report]]),
+    htmlSection('Details of all Parties Involved', [['Details of all parties involved?', row.involved]]),
+    htmlSection('Details of Any Injuries', [['Was anyone injured?', row.anyoneinjured], ['Name of Injured Party', row.whowasinjured], ['Injuries (please give details)?', row.injuryreport]]),
+    htmlSection('Reporting of Incident', [['Did you report it to your manager?', row.reportit], ['Did you advise any company concerned?', row.advise], ['Was the company notified at a later date?', row.laterdate], ['Company details', row.companydetails], ['Notes', row.notes]]),
+  ].join('');
+  const title = type === 'vcpdf' ? 'Vehicle Check Report' : 'Accident, Incident, Near Miss and Environmental Reporting';
+  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 16mm 16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#091e42;font-size:10px;margin:0}header{height:72px;margin-bottom:18px}header img{width:200px}h1{font-size:22px;line-height:1.15;margin:0 0 18px}h2{font-size:13px;margin:18px 0 7px;border-bottom:1px solid #d9dde5;padding-bottom:5px;page-break-after:avoid}section{page-break-inside:avoid}.field{display:grid;grid-template-columns:48% 52%;min-height:24px;border-bottom:1px solid #edf0f4;padding:5px 4px;line-height:1.35}.label{color:#707070}.value{color:#091e42;white-space:pre-wrap;overflow-wrap:anywhere}footer{color:#707070;font-style:italic;margin-top:18px}</style></head><body><header>${logo ? `<img src="${logo}">` : ''}</header><h1>${title}</h1>${fieldMap}<footer>Private &amp; confidential</footer></body></html>`;
+}
 
 function addBranding(doc) {
   const logo = path.join(env.UPLOADS_ROOT, 'pdf', 'logo.jpeg');
@@ -154,19 +189,17 @@ async function streamReport(req, res, next) {
     const [rows] = await pool.query(`SELECT * FROM ${config.table} WHERE id = :id LIMIT 1`, { id });
     if (!rows[0]) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Report not found' } });
 
-    const doc = new PDFDocument({ size: 'A4', margin: 40 });
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${type}-${id}.pdf"`);
-    doc.pipe(res);
-    if (type === 'vcpdf') renderVehicleCheck(doc, rows[0]);
-    else if (type === 'h&sformpdf') renderIncident(doc, rows[0]);
-    else {
-      addBranding(doc);
-      doc.fontSize(18).font('Helvetica-Bold').fillColor(BLUE).text(config.title);
-      for (const [key, value] of Object.entries(rows[0])) field(doc, key, value);
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(htmlReport(type, rows[0]), { waitUntil: 'networkidle0' });
+      const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${type}-${id}.pdf"`);
+      return res.send(pdf);
+    } finally {
+      await browser.close();
     }
-    doc.end();
-    return undefined;
   } catch (err) {
     return next(err);
   }
