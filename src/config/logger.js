@@ -78,14 +78,15 @@ const transports = [
   }),
 ];
 
-if (env.NODE_ENV !== 'production') {
-  transports.push(
-    new winston.transports.Console({
-      format: prettyFormat,
-      level: env.LOG_LEVEL,
-    }),
-  );
-}
+// Plesk/IIS captures stdout/stderr, so keep console logging enabled in every
+// environment. File transports remain enabled for installations that expose
+// the application log directory.
+transports.push(
+  new winston.transports.Console({
+    format: prettyFormat,
+    level: env.LOG_LEVEL,
+  }),
+);
 
 const logger = winston.createLogger({
   level: env.LOG_LEVEL,
