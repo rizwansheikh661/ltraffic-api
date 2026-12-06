@@ -8,6 +8,7 @@ const puppeteer = require('puppeteer');
 const { pool } = require('../../config/db');
 const { LEGACY } = require('../../constants/tables');
 const env = require('../../config/env');
+const logger = require('../../config/logger');
 
 const REPORTS = Object.freeze({
   'h&sformpdf': { table: LEGACY.HEALTHSAFETY, title: 'Health & Safety Incident Report' },
@@ -189,7 +190,9 @@ async function streamReport(req, res, next) {
     const [rows] = await pool.query(`SELECT * FROM ${config.table} WHERE id = :id LIMIT 1`, { id });
     if (!rows[0]) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Report not found' } });
 
-    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || puppeteer.executablePath();
+    logger.info('[reports] launching browser', { type, id, executablePath, exists: fs.existsSync(executablePath) });
+    const browser = await puppeteer.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
     try {
       const page = await browser.newPage();
       await page.setContent(htmlReport(type, rows[0]), { waitUntil: 'networkidle0' });
@@ -201,6 +204,7 @@ async function streamReport(req, res, next) {
       await browser.close();
     }
   } catch (err) {
+    logger.error('[reports] PDF generation failed', { type: req.params.type, id: req.params.id, error: err.message, stack: err.stack });
     return next(err);
   }
 }
