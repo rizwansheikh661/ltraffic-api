@@ -6,10 +6,12 @@ const { ok, created, noContent } = require('../../common/response');
 const { addImageUrls: addImageUrlsGeneric, buildImagePath } = require('../../utils/file.helper');
 const service = require('./si.service');
 const { PART_SCHEMAS } = require('./si.validators');
+const { pdfUrl } = require('../../utils/url.helper');
 
 const SI_IMAGE_COLS = ['image', 'image1', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7'];
 
 function addImageUrls(row) { return addImageUrlsGeneric(row, SI_IMAGE_COLS); }
+function addPdfUrl(row) { return row ? { ...row, pdf_url: pdfUrl('insppdf.php', row.id) } : row; }
 
 function resolveSource(req) {
   return req.query.source || 'civils';
@@ -47,13 +49,13 @@ const employeeList = asyncHandler(async (req, res) => {
   const source = resolveSource(req);
   const { page, limit, offset } = pagination.parse(req.query);
   const { rows, total } = await service.getOwn(source, req.user.name, { search: req.query.search, limit, offset });
-  return ok(res, rows.map(addImageUrls), pagination.meta({ page, limit }, total));
+  return ok(res, rows.map((row) => addPdfUrl(addImageUrls(row))), pagination.meta({ page, limit }, total));
 });
 
 const employeeGetById = asyncHandler(async (req, res) => {
   const source = resolveSource(req);
   const row = await service.getOwnById(source, req.user.name, Number(req.params.id));
-  return ok(res, addImageUrls(row));
+  return ok(res, addPdfUrl(addImageUrls(row)));
 });
 
 // ── Admin ─────────────────────────────────────────────────────
@@ -68,7 +70,7 @@ const adminList = asyncHandler(async (req, res) => {
 const adminGetById = asyncHandler(async (req, res) => {
   const source = resolveSource(req);
   const row = await service.getById(source, Number(req.params.id));
-  return ok(res, addImageUrls(row));
+  return ok(res, addPdfUrl(addImageUrls(row)));
 });
 
 const adminUpdate = asyncHandler(async (req, res) => {

@@ -6,12 +6,14 @@ const { ok, created, noContent } = require('../../common/response');
 const { addImageUrls: addImageUrlsGeneric, buildImagePath } = require('../../utils/file.helper');
 const service = require('./vi.service');
 const { PART_SCHEMAS, VirCreateSchema } = require('./vi.validators');
+const { pdfUrl } = require('../../utils/url.helper');
 
 const VIC_IMAGE_COLS = ['image', 'image1', 'image2', 'image3'];
 const VIR_IMAGE_COLS = ['image'];
 
 function addVicImageUrls(row) { return addImageUrlsGeneric(row, VIC_IMAGE_COLS); }
 function addVirImageUrls(row) { return addImageUrlsGeneric(row, VIR_IMAGE_COLS); }
+function addVicPdfUrl(row) { return row ? { ...row, pdf_url: pdfUrl('vicpdf.php', row.id) } : row; }
 
 // ── Employee — VIC ──────────────────────────────────────────
 
@@ -36,12 +38,12 @@ const employeeSubmitPart = asyncHandler(async (req, res) => {
 const employeeList = asyncHandler(async (req, res) => {
   const { page, limit, offset } = pagination.parse(req.query);
   const { rows, total } = await service.getOwn(req.user.name, { search: req.query.search, limit, offset });
-  return ok(res, rows.map(addVicImageUrls), pagination.meta({ page, limit }, total));
+  return ok(res, rows.map((row) => addVicPdfUrl(addVicImageUrls(row))), pagination.meta({ page, limit }, total));
 });
 
 const employeeGetById = asyncHandler(async (req, res) => {
   const row = await service.getOwnById(req.user.name, Number(req.params.id));
-  return ok(res, addVicImageUrls(row));
+  return ok(res, addVicPdfUrl(addVicImageUrls(row)));
 });
 
 // ── Employee — VIR ──────────────────────────────────────────
@@ -63,7 +65,7 @@ const adminList = asyncHandler(async (req, res) => {
 
 const adminGetById = asyncHandler(async (req, res) => {
   const row = await service.getById(Number(req.params.id));
-  return ok(res, addVicImageUrls(row));
+  return ok(res, addVicPdfUrl(addVicImageUrls(row)));
 });
 
 const adminUpdate = asyncHandler(async (req, res) => {

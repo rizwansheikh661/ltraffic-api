@@ -1,11 +1,12 @@
 'use strict';
 
-const { fileUrl } = require('../../utils/url.helper');
+const { fileUrl, pdfUrl } = require('../../utils/url.helper');
 
 function formatEmployee(row) {
   if (!row) return null;
   return {
     id: row.id,
+    pdf_url: pdfUrl('onboardingpdf.php', row.id),
     employeeid: row.employeeid,
     firstname: row.firstname ? row.firstname.trim() : '',
     middlename: row.middlename ? row.middlename.trim() : '',
@@ -47,6 +48,7 @@ function formatEmployeeSummary(row) {
   if (!row) return null;
   return {
     id: row.id,
+    pdf_url: pdfUrl('onboardingpdf.php', row.id),
     employeeid: row.employeeid,
     firstname: row.firstname ? row.firstname.trim() : '',
     surname: row.surname ? row.surname.trim() : '',

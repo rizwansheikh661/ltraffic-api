@@ -1,11 +1,12 @@
 'use strict';
 
-const { fileUrl } = require('../../utils/url.helper');
+const { fileUrl, pdfUrl } = require('../../utils/url.helper');
 
 function formatVehicleCheck(row) {
   if (!row) return null;
   return {
     id: row.id,
+    pdf_url: pdfUrl('vcpdf.php', row.id),
     drivername: row.drivername,
     vehiclereg: row.vehiclereg,
     mileage: row.mileage,
@@ -51,6 +52,7 @@ function formatVehicleCheckSummary(row) {
   if (!row) return null;
   return {
     id: row.id,
+    pdf_url: pdfUrl('vcpdf.php', row.id),
     drivername: row.drivername,
     vehiclereg: row.vehiclereg,
     mileage: row.mileage,

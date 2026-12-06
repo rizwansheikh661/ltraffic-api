@@ -1,6 +1,6 @@
 'use strict';
 
-const { fileUrl } = require('../../utils/url.helper');
+const { fileUrl, pdfUrl } = require('../../utils/url.helper');
 
 function parseImagePaths(imageStr) {
   if (!imageStr) return [];
@@ -12,6 +12,7 @@ function formatIncident(row) {
   const imagePaths = parseImagePaths(row.image);
   return {
     id: row.id,
+    pdf_url: pdfUrl('h&sformpdf.php', row.id),
     operativesname: row.operativesname,
     arrival_datetime: row.arrival_datetime,
     type: row.type,
@@ -48,6 +49,7 @@ function formatIncidentSummary(row) {
   if (!row) return null;
   return {
     id: row.id,
+    pdf_url: pdfUrl('h&sformpdf.php', row.id),
     operativesname: row.operativesname,
     arrival_datetime: row.arrival_datetime,
     type: row.type,

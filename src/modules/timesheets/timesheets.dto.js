@@ -1,5 +1,7 @@
 'use strict';
 
+const { pdfUrl } = require('../../utils/url.helper');
+
 function formatTimesheet(row) {
   if (!row) return null;
   const days = [];
@@ -14,6 +16,7 @@ function formatTimesheet(row) {
   }
   return {
     id: row.id,
+    pdf_url: pdfUrl('timesheetspdf.php', row.id),
     week: row.week,
     ltrafficid: row.ltrafficid,
     name: row.name,
@@ -28,6 +31,7 @@ function formatTimesheetSummary(row) {
   if (!row) return null;
   return {
     id: row.id,
+    pdf_url: pdfUrl('timesheetspdf.php', row.id),
     week: row.week,
     ltrafficid: row.ltrafficid,
     name: row.name,

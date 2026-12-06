@@ -1,6 +1,7 @@
 'use strict';
 
 const env = require('../config/env');
+const crypto = require('crypto');
 
 /** Build an absolute public URL for an API path. Always uses PUBLIC_BASE_URL. */
 function absoluteUrl(pathname = '') {
@@ -32,4 +33,14 @@ function fileUrl(relativePath) {
   return `${base}/${encoded}`;
 }
 
-module.exports = { absoluteUrl, fileUrl };
+/** Build the legacy PHP-generated PDF report URL for an entity. */
+function pdfUrl(endpoint, id) {
+  if (id == null || id === '') return null;
+  const type = String(endpoint).replace(/\.php$/i, '');
+  const expires = Math.floor(Date.now() / 1000) + 15 * 60;
+  const payload = `${type}:${id}:${expires}`;
+  const signature = crypto.createHmac('sha256', env.JWT_SECRET).update(payload).digest('base64url');
+  return absoluteUrl(`${env.API_PREFIX}/reports/${encodeURIComponent(type)}/${encodeURIComponent(id)}.pdf?expires=${expires}&signature=${signature}`);
+}
+
+module.exports = { absoluteUrl, fileUrl, pdfUrl };
