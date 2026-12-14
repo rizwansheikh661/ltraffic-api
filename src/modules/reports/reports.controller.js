@@ -37,6 +37,12 @@ function imageData(file) {
 function htmlField(label, val) { return `<div class="field"><span class="label">${escapeHtml(label)}</span><span class="value">${escapeHtml(val)}</span></div>`; }
 function htmlSection(title, fields) { return `<section><h2>${escapeHtml(title)}</h2>${fields.map(([l, v]) => htmlField(l, v)).join('')}</section>`; }
 
+function htmlImages(row) {
+  const list = String(row.image || '').split(',').map((x) => x.trim()).filter(Boolean)
+    .map((x) => imageData(path.resolve(env.UPLOADS_ROOT, x.replace(/^[/\\]+/, '')))).filter(Boolean);
+  return list.length ? `<section class="supporting"><h2>Supporting Images</h2><div class="images">${list.map((src) => `<img src="${src}">`).join('')}</div></section>` : '';
+}
+
 function htmlReport(type, row) {
   const logo = imageData(path.join(env.UPLOADS_ROOT, 'pdf', 'logo.jpeg'));
   const fieldMap = type === 'vcpdf' ? [
@@ -47,15 +53,17 @@ function htmlReport(type, row) {
     htmlSection('Behind the Wheel', [['Seatbelts On!?', row.seatbelt], ['Horn/wipers?', row.horn], ['Mirrors?', row.mirrors], ['Brakes?', row.brakes]]),
     htmlSection('Vehicle Load, Weight & Trailer Checks', [['Tailer Coupling Secured?', row.trailercoupling], ['Safety Breakaway Cable Secured?', row.safetyconnection], ['Load Safe & Secured?', row.loadsecured], ['Load within Weight Limit of Vehicle and/or Trailer?', row.loadweight]]),
     htmlSection('Vehicle Condition Confirmation', [['Vehicle Condition?', row.vehiclecondition], ['Vehicle Safe to Drive?', row.safe], ['Report of any defects/damage', row.report], ['Notes', row.notes]]),
-  ].join('') : [
+  ].join('') + htmlImages(row) : [
     htmlSection('Operative & Location Details', [['Incident ID', row.id], ['Operatives Name', row.operativesname], ['Date/Time of Incident', row.arrival_datetime], ['Type of Incident', row.type], ['Location of Incident', row.location], ['Reported by', row.reportedby]]),
     htmlSection('Description: Please explain fully and clearly what happened', [['What happened (please give details)?', row.report]]),
     htmlSection('Details of all Parties Involved', [['Details of all parties involved?', row.involved]]),
     htmlSection('Details of Any Injuries', [['Was anyone injured?', row.anyoneinjured], ['Name of Injured Party', row.whowasinjured], ['Injuries (please give details)?', row.injuryreport]]),
-    htmlSection('Reporting of Incident', [['Did you report it to your manager?', row.reportit], ['Did you advise any company concerned?', row.advise], ['Was the company notified at a later date?', row.laterdate], ['Company details', row.companydetails], ['Notes', row.notes]]),
-  ].join('');
+    htmlSection('Reporting of Incident', [['Did you report it to your manager?', row.reportit], ['Did you advise any company concerned?', row.advise], ['Was the company notified at a later date?', row.laterdate], ['Company details', row.companydetails]]),
+    htmlSection('Witness Details', [['Was there a witness?', row.witness], ['Witness Name', row.witnessname], ['Witness Address', row.witnessaddress], ['Witness Contact Number', row.witnesscontact], ['Other Witnesses Details', row.otherwitness]]),
+    htmlSection('Notes', [['Notes', row.notes]]),
+  ].join('') + htmlImages(row);
   const title = type === 'vcpdf' ? 'Vehicle Check Report' : 'Accident, Incident, Near Miss and Environmental Reporting';
-  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 16mm 16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#091e42;font-size:10px;margin:0}header{height:72px;margin-bottom:18px}header img{width:200px}h1{font-size:22px;line-height:1.15;margin:0 0 18px}h2{font-size:13px;margin:18px 0 7px;border-bottom:1px solid #d9dde5;padding-bottom:5px;page-break-after:avoid}section{page-break-inside:avoid}.field{display:grid;grid-template-columns:48% 52%;min-height:24px;border-bottom:1px solid #edf0f4;padding:5px 4px;line-height:1.35}.label{color:#707070}.value{color:#091e42;white-space:pre-wrap;overflow-wrap:anywhere}footer{color:#707070;font-style:italic;margin-top:18px}</style></head><body><header>${logo ? `<img src="${logo}">` : ''}</header><h1>${title}</h1>${fieldMap}<footer>Private &amp; confidential</footer></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 16mm 16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#091e42;font-size:12px;margin:0}header{height:90px;margin-bottom:24px}header img{width:200px}h1{font-size:24px;line-height:1.2;margin:0 0 26px}h2{font-size:15px;margin:27px 0 11px;border-bottom:1px solid #d9dde5;padding-bottom:7px;page-break-after:avoid}section{page-break-inside:avoid;margin-bottom:10px}.field{display:grid;grid-template-columns:48% 52%;min-height:31px;border-bottom:1px solid #edf0f4;padding:7px 4px;line-height:1.45}.label{color:#707070}.value{color:#091e42;white-space:pre-wrap;overflow-wrap:anywhere}.images{display:flex;flex-wrap:wrap;gap:12px}.images img{width:145px;height:130px;object-fit:contain;border:1px solid #d9dde5;padding:3px}.supporting{page-break-before:always}footer{color:#707070;font-style:italic;margin-top:25px}</style></head><body><header>${logo ? `<img src="${logo}">` : ''}</header><h1>${title}</h1>${fieldMap}<footer>Private &amp; confidential</footer></body></html>`;
 }
 
 function addBranding(doc) {
