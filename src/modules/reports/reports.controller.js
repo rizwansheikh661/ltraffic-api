@@ -22,7 +22,7 @@ const REPORTS = Object.freeze({
 const BLUE = '#091e42';
 const GREY = '#707070';
 
-function text(value) { return value == null || value === '' ? '-' : String(value); }
+function text(value) { return value == null ? '' : String(value); }
 
 function escapeHtml(value) {
   return text(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,7 +60,6 @@ function htmlReport(type, row) {
     htmlSection('Details of Any Injuries', [['Was anyone injured?', row.anyoneinjured], ['Name of Injured Party', row.whowasinjured], ['Injuries (please give details)?', row.injuryreport]]),
     htmlSection('Reporting of Incident', [['Did you report it to your manager?', row.reportit], ['Did you advise any company concerned?', row.advise], ['Was the company notified at a later date?', row.laterdate], ['Company details', row.companydetails]]),
     htmlSection('Witness Details', [['Was there a witness?', row.witness], ['Witness Name', row.witnessname], ['Witness Address', row.witnessaddress], ['Witness Contact Number', row.witnesscontact], ['Other Witnesses Details', row.otherwitness]]),
-    htmlSection('Notes', [['Notes', row.notes]]),
   ].join('') + htmlImages(row);
   const title = type === 'vcpdf' ? 'Vehicle Check Report' : 'Accident, Incident, Near Miss and Environmental Reporting';
   return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 16mm 16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#091e42;font-size:14px;margin:0}header{height:90px;margin-bottom:24px}header img{width:200px}h1{font-size:26px;line-height:1.2;margin:0 0 28px}h2{font-size:17px;margin:30px 0 12px;border-bottom:1px solid #d9dde5;padding-bottom:8px;page-break-after:avoid}section{page-break-inside:avoid;margin-bottom:12px}.field{display:grid;grid-template-columns:48% 52%;min-height:35px;border-bottom:1px solid #edf0f4;padding:8px 4px;line-height:1.5}.label{color:#707070}.value{color:#091e42;white-space:pre-wrap;overflow-wrap:anywhere}.images{display:flex;flex-wrap:wrap;gap:12px}.images img{width:145px;height:130px;object-fit:contain;border:1px solid #d9dde5;padding:3px}.supporting{page-break-before:always}footer{color:#707070;font-style:italic;margin-top:28px}</style></head><body><header>${logo ? `<img src="${logo}">` : ''}</header><h1>${title}</h1>${fieldMap}<footer>Private &amp; confidential</footer></body></html>`;
