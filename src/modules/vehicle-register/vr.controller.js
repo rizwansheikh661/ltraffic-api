@@ -5,7 +5,7 @@ const { ok, noContent, created } = require('../../common/response');
 const pagination = require('../../common/pagination');
 const ApiError = require('../../common/apiError');
 const { relativePath } = require('../../middlewares/upload.middleware');
-const { fileUrl } = require('../../utils/url.helper');
+const { fileUrl, pdfUrl } = require('../../utils/url.helper');
 const service = require('./vr.service');
 
 const UPLOAD_SUBPATH = 'vrfiles';
@@ -14,19 +14,19 @@ const list = asyncHandler(async (req, res) => {
   const { page, limit, offset } = pagination.parse(req.query);
   const { search } = req.query;
   const { data, total } = await service.getAll({ search, archived: false, limit, offset });
-  return ok(res, data, pagination.meta({ page, limit }, total));
+  return ok(res, data.map((row) => ({ ...row, pdf_url: pdfUrl('vrpdf.php', row.id) })), pagination.meta({ page, limit }, total));
 });
 
 const listArchived = asyncHandler(async (req, res) => {
   const { page, limit, offset } = pagination.parse(req.query);
   const { search } = req.query;
   const { data, total } = await service.getAll({ search, archived: true, limit, offset });
-  return ok(res, data, pagination.meta({ page, limit }, total));
+  return ok(res, data.map((row) => ({ ...row, pdf_url: pdfUrl('vrpdf.php', row.id) })), pagination.meta({ page, limit }, total));
 });
 
 const getById = asyncHandler(async (req, res) => {
   const data = await service.getById(req.params.id);
-  return ok(res, data);
+  return ok(res, { ...data, pdf_url: pdfUrl('vrpdf.php', data.id) });
 });
 
 const create = asyncHandler(async (req, res) => {

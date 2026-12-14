@@ -17,6 +17,9 @@ const REPORTS = Object.freeze({
   onboardingpdf: { table: LEGACY.HR, title: 'Employee / Onboarding Report' },
   insppdf: { table: LEGACY.INSP, title: 'Site Inspection Report' },
   vicpdf: { table: LEGACY.VIC, title: 'Vehicle Inspection Report' },
+  vrpdf: { table: LEGACY.VR, title: 'Vehicle Register Report' },
+  echeckpdf: { table: LEGACY.EQUIPMENT_CHECK, title: 'Equipment Check Report' },
+  ctpdf: { table: LEGACY.CLEGGTESTING, title: 'Clegg Test Report' },
 });
 
 const BLUE = '#091e42';
@@ -53,16 +56,36 @@ function htmlReport(type, row) {
     htmlSection('Behind the Wheel', [['Seatbelts On!?', row.seatbelt], ['Horn/wipers?', row.horn], ['Mirrors?', row.mirrors], ['Brakes?', row.brakes]]),
     htmlSection('Vehicle Load, Weight & Trailer Checks', [['Tailer Coupling Secured?', row.trailercoupling], ['Safety Breakaway Cable Secured?', row.safetyconnection], ['Load Safe & Secured?', row.loadsecured], ['Load within Weight Limit of Vehicle and/or Trailer?', row.loadweight]]),
     htmlSection('Vehicle Condition Confirmation', [['Vehicle Condition?', row.vehiclecondition], ['Vehicle Safe to Drive?', row.safe], ['Report of any defects/damage', row.report], ['Notes', row.notes]]),
-  ].join('') + htmlImages(row) : [
+  ].join('') + htmlImages(row) : type === 'h&sformpdf' ? [
     htmlSection('Operative & Location Details', [['Incident ID', row.id], ['Operatives Name', row.operativesname], ['Date/Time of Incident', row.arrival_datetime], ['Type of Incident', row.type], ['Location of Incident', row.location], ['Reported by', row.reportedby]]),
     htmlSection('Description: Please explain fully and clearly what happened', [['What happened (please give details)?', row.report]]),
     htmlSection('Details of all Parties Involved', [['Details of all parties involved?', row.involved]]),
     htmlSection('Details of Any Injuries', [['Was anyone injured?', row.anyoneinjured], ['Name of Injured Party', row.whowasinjured], ['Injuries (please give details)?', row.injuryreport]]),
     htmlSection('Reporting of Incident', [['Did you report it to your manager?', row.reportit], ['Did you advise any company concerned?', row.advise], ['Was the company notified at a later date?', row.laterdate], ['Company details', row.companydetails]]),
     htmlSection('Witness Details', [['Was there a witness?', row.witness], ['Witness Name', row.witnessname], ['Witness Address', row.witnessaddress], ['Witness Contact Number', row.witnesscontact], ['Other Witnesses Details', row.otherwitness]]),
-  ].join('') + htmlImages(row);
+  ].join('') + htmlImages(row) : Object.entries(row).map(([key, val]) => htmlField(key, val)).join('');
+  if (type === 'timesheetspdf') {
+    const days = Array.from({ length: 7 }, (_, i) => i + 1).map((day) => htmlSection(`Day ${day}`, [
+      ['Date', row[`date${day}`]], ['Hours', row[`hours${day}`]], ['Location', row[`location${day}`]], ['Activity', row[`activity${day}`]], ['Contract', row[`contract${day}`]],
+    ])).join('');
+    fieldMap = htmlSection('Timesheet Details', [['Employee Name', row.name], ['LTraffic ID', row.ltrafficid], ['Week', row.week]])
+      + days + htmlSection('Timesheet Summary', [['Comments', row.comments], ['Status', row.status]]);
+  } else if (type === 'onboardingpdf') {
+    fieldMap = htmlSection('Personnel Details', [
+      ['Employee ID', row.employeeid], ['First Name', row.firstname], ['Middle Name', row.middlename], ['Surname', row.surname], ['Date of Birth', row.dob], ['Address', row.address], ['Signed Date', row.arrival_datetime], ['Nationality', row.nationality], ['Telephone', row.telephone], ['Email', row.email], ['CIS', row.cis], ['NI Number', row.ninumber], ['Start Date', row.startdate],
+      ['Emergency Contact Name', row.contactname1], ['Emergency Contact Telephone', row.contacttelephone1], ['Relationship', row.relation1], ['Second Contact Name', row.contactname2], ['Second Contact Telephone', row.contacttelephone2], ['Second Relationship', row.relation2],
+    ]) + htmlSection('Confirmation', [['Date Signed', row.date_signed], ['Notes', row.notes]]);
+  } else if (type === 'vrpdf') {
+    fieldMap = htmlSection('Vehicle Register Details', Object.entries(row).map(([key, val]) => [key, val]));
+  }
   fieldMap = `<style>@page{margin-top:9mm!important;margin-left:9mm!important;margin-right:9mm!important}body{font-size:14px!important}header{margin-bottom:18px!important}header img{width:260px!important;height:56px!important}h1{color:#707070!important;font-size:26px!important;line-height:1.18!important;max-width:560px!important;font-weight:700!important;margin-bottom:24px!important}h2{color:#707070!important;font-size:16px!important;line-height:1.2!important;font-weight:700!important;border-bottom:0!important;margin:20px 0 8px!important}.label,.value{color:#707070!important;font-size:14px!important;font-weight:400!important}.field{border-bottom:0!important;min-height:35px!important;padding:8px 4px!important;line-height:1.45!important}.field .value{color:#707070!important}.supporting{page-break-before:auto!important}</style>${fieldMap}`;
-  const title = type === 'vcpdf' ? 'Vehicle Check Report' : 'Accident, Incident, Near Miss and Environmental Reporting';
+  const title = type === 'vcpdf' ? 'Vehicle Check Report'
+    : type === 'timesheetspdf' ? 'Employee Timesheet'
+      : type === 'onboardingpdf' ? 'LTraffic Limited Personnel Onboarding'
+        : type === 'vrpdf' ? 'Vehicle Register Report'
+        : type === 'echeckpdf' ? 'Equipment Check Report'
+          : type === 'ctpdf' ? 'Clegg Test Report'
+        : 'Accident, Incident, Near Miss and Environmental Reporting';
   return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 16mm 16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#091e42;font-size:14px;margin:0}header{height:90px;margin-bottom:24px}header img{width:200px}h1{font-size:26px;line-height:1.2;margin:0 0 28px}h2{font-size:17px;margin:30px 0 12px;border-bottom:1px solid #d9dde5;padding-bottom:8px;page-break-after:avoid}section{page-break-inside:avoid;margin-bottom:12px}.field{display:grid;grid-template-columns:48% 52%;min-height:35px;border-bottom:1px solid #edf0f4;padding:8px 4px;line-height:1.5}.label{color:#707070}.value{color:#091e42;white-space:pre-wrap;overflow-wrap:anywhere}.images{display:flex;flex-wrap:wrap;gap:12px}.images img{width:145px;height:130px;object-fit:contain;border:1px solid #d9dde5;padding:3px}.supporting{page-break-before:always}footer{color:#707070;font-style:italic;margin-top:28px}</style></head><body><header>${logo ? `<img src="${logo}">` : ''}</header><h1>${title}</h1>${fieldMap}<footer>Private &amp; confidential</footer></body></html>`;
 }
 

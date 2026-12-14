@@ -5,7 +5,7 @@ const { ok, noContent, created } = require('../../common/response');
 const pagination = require('../../common/pagination');
 const ApiError = require('../../common/apiError');
 const { relativePath } = require('../../middlewares/upload.middleware');
-const { fileUrl } = require('../../utils/url.helper');
+const { fileUrl, pdfUrl } = require('../../utils/url.helper');
 const { addImageUrls: addImageUrlsGeneric, buildImagePath } = require('../../utils/file.helper');
 const service = require('./ec.service');
 
@@ -45,13 +45,13 @@ const adminList = asyncHandler(async (req, res) => {
   const { page, limit, offset } = pagination.parse(req.query);
   const { search } = req.query;
   const { rows, total } = await service.getAll({ search, limit, offset });
-  const data = rows.map(addImageUrls);
+  const data = rows.map((row) => ({ ...addImageUrls(row), pdf_url: pdfUrl('echeckpdf.php', row.id) }));
   return ok(res, data, pagination.meta({ page, limit }, total));
 });
 
 const adminGetById = asyncHandler(async (req, res) => {
   const data = await service.getById(req.params.id);
-  return ok(res, addImageUrls(data));
+  return ok(res, { ...addImageUrls(data), pdf_url: pdfUrl('echeckpdf.php', data.id) });
 });
 
 const adminUpdate = asyncHandler(async (req, res) => {
