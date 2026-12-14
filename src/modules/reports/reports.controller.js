@@ -199,7 +199,10 @@ async function streamReport(req, res, next) {
       const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="${type}-${id}.pdf"`);
-      return res.send(pdf);
+      // Puppeteer v24 returns a Uint8Array. Express serializes a Uint8Array
+      // with res.send(), which corrupts it into JSON ({"0":37,...}). Always
+      // send a real Node Buffer as a raw binary response.
+      return res.end(Buffer.from(pdf));
     } finally {
       await browser.close();
     }
