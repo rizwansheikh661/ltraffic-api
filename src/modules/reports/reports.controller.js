@@ -27,6 +27,20 @@ const GREY = '#707070';
 
 function text(value) { return value == null ? '' : String(value); }
 
+function timesheetDayName(value, index) {
+  const raw = text(value).trim();
+  const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  if (/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i.test(raw)) {
+    return raw.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/i)[1];
+  }
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    return new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(date);
+  }
+  return weekdayNames[index] || `Day ${index + 1}`;
+}
+
 function escapeHtml(value) {
   return text(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -65,7 +79,7 @@ function htmlReport(type, row) {
     htmlSection('Witness Details', [['Was there a witness?', row.witness], ['Witness Name', row.witnessname], ['Witness Address', row.witnessaddress], ['Witness Contact Number', row.witnesscontact], ['Other Witnesses Details', row.otherwitness]]),
   ].join('') + htmlImages(row) : Object.entries(row).map(([key, val]) => htmlField(key, val)).join('');
   if (type === 'timesheetspdf') {
-    const days = Array.from({ length: 7 }, (_, i) => i + 1).map((day) => htmlSection(`Day ${day}`, [
+    const days = Array.from({ length: 7 }, (_, i) => i + 1).map((day) => htmlSection(timesheetDayName(row[`date${day}`], day - 1), [
       ['Date', row[`date${day}`]], ['Hours', row[`hours${day}`]], ['Location', row[`location${day}`]], ['Activity', row[`activity${day}`]], ['Contract', row[`contract${day}`]],
     ])).join('');
     fieldMap = htmlSection('Timesheet Details', [['Employee Name', row.name], ['LTraffic ID', row.ltrafficid], ['Week', row.week]])
@@ -78,7 +92,7 @@ function htmlReport(type, row) {
   } else if (type === 'vrpdf') {
     fieldMap = htmlSection('Vehicle Register Details', Object.entries(row).map(([key, val]) => [key, val]));
   }
-  fieldMap = `<style>@page{margin-top:9mm!important;margin-left:9mm!important;margin-right:9mm!important}body{font-size:14px!important}header{margin-bottom:18px!important}header img{width:260px!important;height:56px!important}h1{color:#707070!important;font-size:26px!important;line-height:1.18!important;max-width:560px!important;font-weight:700!important;margin-bottom:24px!important}h2{color:#707070!important;font-size:16px!important;line-height:1.2!important;font-weight:700!important;border-bottom:0!important;margin:20px 0 8px!important}.label,.value{color:#707070!important;font-size:14px!important;font-weight:400!important}.field{border-bottom:0!important;min-height:35px!important;padding:8px 4px!important;line-height:1.45!important}.field .value{color:#707070!important}.supporting{page-break-before:auto!important}</style>${fieldMap}`;
+  fieldMap = `<style>@page{margin-top:9mm!important;margin-left:9mm!important;margin-right:9mm!important}body{font-size:15px!important}header{margin-bottom:18px!important}header img{width:260px!important;height:56px!important}h1{color:#707070!important;font-size:26px!important;line-height:1.18!important;max-width:560px!important;font-weight:700!important;margin-bottom:24px!important}h2{color:#707070!important;font-size:18px!important;line-height:1.2!important;font-weight:700!important;border-bottom:0!important;margin:20px 0 9px!important}.label,.value{color:#707070!important;font-size:15px!important;font-weight:400!important}.field{border-bottom:0!important;min-height:38px!important;padding:8px 4px!important;line-height:1.45!important}.field .value{color:#707070!important}.supporting{page-break-before:auto!important}</style>${fieldMap}`;
   const title = type === 'vcpdf' ? 'Vehicle Check Report'
     : type === 'timesheetspdf' ? 'Employee Timesheet'
       : type === 'onboardingpdf' ? 'LTraffic Limited Personnel Onboarding'
